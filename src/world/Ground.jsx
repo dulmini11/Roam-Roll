@@ -58,7 +58,6 @@ export default function Ground() {
           rotation={[0, h.rot, 0]}
           scale={[h.s, h.s * h.h, h.s]}
           receiveShadow
-          castShadow
         >
           <icosahedronGeometry args={[1, 1]} />
           <meshStandardMaterial color={h.color} flatShading roughness={1} />

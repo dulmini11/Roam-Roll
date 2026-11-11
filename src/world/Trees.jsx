@@ -14,9 +14,13 @@ const PALETTES = [
 ]
 const SHADE = new THREE.Color('#4a1838') // purple-ish shadow colour inside the crowns
 
-// Leaves per crown (scaled by crown size) and base leaf size. More + smaller = fluffier.
-const LEAF_DENSITY = 300
-const LEAF_SIZE = 0.17
+// Crowns are made of tight leaf clumps.
+// CLUSTER_DENSITY: clumps per crown (scaled by crown size). LEAVES_PER_CLUSTER: leaves in each clump.
+// CLUSTER_RADIUS: how tightly a clump is packed. LEAF_SIZE: size of one leaf.
+const CLUSTER_DENSITY = 18
+const LEAVES_PER_CLUSTER = 30
+const CLUSTER_RADIUS = 0.22
+const LEAF_SIZE = 0.12
 
 const UP = new THREE.Vector3(0, 1, 0)
 const Z = new THREE.Vector3(0, 0, 1)
@@ -41,6 +45,33 @@ function makeLeafTexture() {
   // no mipmaps: with alphaTest, mipmapped leaves shrink and disappear at a distance
   tex.generateMipmaps = false
   tex.minFilter = THREE.LinearFilter
+  return tex
+}
+
+// Speckled "many leaves" texture for the crown cores, so gaps between clumps look like deeper foliage
+function makeCoreTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#888888'
+  ctx.fillRect(0, 0, 256, 256)
+  const rand = seededRandom(77)
+  for (let i = 0; i < 1400; i++) {
+    const v = Math.floor(110 + rand() * 145)
+    ctx.fillStyle = `rgb(${v},${v},${v})`
+    const x = rand() * 256
+    const y = rand() * 256
+    const w = 3 + rand() * 5
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(rand() * Math.PI)
+    ctx.fillRect(-w / 2, -w / 2, w, w)
+    ctx.restore()
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(3, 2)
+  // kept linear on purpose: it is a brightness mask multiplied by the tree colour
   return tex
 }
 
@@ -71,6 +102,8 @@ function buildForest(spots) {
     const size = 0.6 + spot.s * 1.3
     // some trees have finer leaves than others
     const leafScale = 0.8 + rand() * 0.45
+    // most trees are bright; about 1 in 5 is a darker, shadier tree
+    const treeTone = rand() < 0.2 ? -0.2 : 0.08
     const [main, light] = PALETTES[Math.floor(spot.r * PALETTES.length) % PALETTES.length]
     const cMain = new THREE.Color(main)
     const cLight = new THREE.Color(light)
@@ -95,35 +128,55 @@ function buildForest(spots) {
     for (const blob of blobs) {
       // dark solid core behind the leaves so no sky shows through gaps
       cores.push({
-        m: new THREE.Matrix4().compose(blob.c.clone(), new THREE.Quaternion(), new THREE.Vector3().setScalar(blob.r * 0.74)),
-        c: cMain.clone().lerp(SHADE, 0.72),
+        m: new THREE.Matrix4().compose(blob.c.clone(), new THREE.Quaternion(), new THREE.Vector3().setScalar(blob.r * 0.82)),
+        c: cMain.clone().lerp(SHADE, treeTone < 0 ? 0.45 : 0.3),
       })
 
-      const count = Math.floor(blob.r * blob.r * LEAF_DENSITY)
-      for (let i = 0; i < count; i++) {
-        // random direction, mostly near the surface so the crown reads as a soft ball
+      // Leaves grow in tight clumps spread over the crown
+      const clusters = Math.floor(blob.r * blob.r * CLUSTER_DENSITY)
+      for (let k = 0; k < clusters; k++) {
         n.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1)
         if (n.lengthSq() < 0.0001) continue
         n.normalize()
-        // most leaves sit on the outer shell so the crown surface has no holes
-        const depth = 0.72 + Math.sqrt(rand()) * 0.33
-        p.copy(blob.c).addScaledVector(n, blob.r * depth)
+        const depth = 0.84 + rand() * 0.14
+        const tip = blob.c.clone().addScaledVector(n, blob.r * depth)
+        const cr = (CLUSTER_RADIUS + rand() * CLUSTER_RADIUS * 0.5) * leafScale * Math.min(1.2, 0.75 + size * 0.25)
 
-        // leaf faces roughly outward, with a random spin and tilt
-        q.setFromUnitVectors(Z, n)
-        q2.setFromEuler(new THREE.Euler((rand() - 0.5) * 1.2, (rand() - 0.5) * 1.2, rand() * Math.PI * 2))
-        q.multiply(q2)
-        // mixed leaf sizes: mostly small, a few bigger ones
-        const ls = LEAF_SIZE * leafScale * (0.55 + rand() * rand() * 1.3)
-        s.set(ls, ls, ls)
-        const m = new THREE.Matrix4().compose(p.clone(), q.clone(), s.clone())
+        // each clump gets its own brightness so clumps read as separate bunches
+        const clumpLight = (rand() - 0.5) * 0.3
+        const perClump = Math.floor(LEAVES_PER_CLUSTER * (0.7 + rand() * 0.6))
+        for (let i = 0; i < perClump; i++) {
+          // random point in a small ball, squashed into a dome facing outward
+          p.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1)
+          if (p.lengthSq() > 1) p.multiplyScalar(1 / Math.sqrt(p.lengthSq()))
+          const along = p.dot(n)
+          p.addScaledVector(n, -along * 0.5 + 0.25) // flatten + push outward
+          const outer = THREE.MathUtils.clamp(p.dot(n), -1, 1)
+          const local = p.clone()
+          p.multiplyScalar(cr).add(tip)
 
-        // shading: darker underneath and deeper inside, brighter on top
-        const up = n.y * 0.5 + 0.5
-        const light01 = THREE.MathUtils.clamp(up * 0.75 + (depth - 0.72) * 1.3 + (rand() - 0.5) * 0.25, 0, 1)
-        color.copy(SHADE).lerp(cMain, Math.min(1, light01 * 1.6))
-        if (light01 > 0.65) color.lerp(cLight, (light01 - 0.65) * 2)
-        leaves.push({ m, c: color.clone() })
+          // leaf faces mostly outward from the crown, tilted by its spot in the clump
+          const facing = local.multiplyScalar(0.7).add(n).normalize()
+          q.setFromUnitVectors(Z, facing)
+          q2.setFromEuler(new THREE.Euler((rand() - 0.5) * 1.4, (rand() - 0.5) * 1.4, rand() * Math.PI * 2))
+          q.multiply(q2)
+          // mixed leaf sizes: mostly small, a few bigger ones
+          const ls = LEAF_SIZE * leafScale * (0.55 + rand() * rand() * 1.2)
+          s.set(ls, ls, ls)
+          const m = new THREE.Matrix4().compose(p.clone(), q.clone(), s.clone())
+
+          // shading: top of crown and outside of each clump are brighter
+          const up = n.y * 0.5 + 0.5
+          const light01 = THREE.MathUtils.clamp(
+            0.3 + up * 0.5 + (outer + 1) * 0.2 + clumpLight + treeTone + (rand() - 0.5) * 0.2,
+            0,
+            1
+          )
+          // only the bottom / inner leaves fade toward the shadow colour
+          color.copy(SHADE).lerp(cMain, Math.min(1, light01 * 2))
+          if (light01 > 0.6) color.lerp(cLight, (light01 - 0.6) * 1.8)
+          leaves.push({ m, c: color.clone() })
+        }
       }
     }
 
@@ -151,6 +204,7 @@ function useWindMaterial(texture) {
       map: texture,
       alphaTest: 0.5,
       side: THREE.DoubleSide,
+      color: new THREE.Color(1.3, 1.3, 1.3), // brighten leaves overall
     })
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = uniforms.uTime
@@ -163,10 +217,10 @@ function useWindMaterial(texture) {
           vec3 ip = instanceMatrix[3].xyz;
           float sway = sin(uTime * 1.2 + ip.x * 0.15 + ip.z * 0.15);
           float flutter = sin(uTime * 4.0 + ip.x * 3.1 + ip.y * 2.3 + ip.z * 1.7);
-          float h = max(ip.y - 2.0, 0.0) * 0.06;
-          mvPosition.x += sway * h + flutter * 0.03;
+          float h = max(ip.y - 2.0, 0.0) * 0.012;
+          mvPosition.x += sway * h + flutter * 0.015;
           mvPosition.z += sway * h * 0.6;
-          mvPosition.y += flutter * 0.025;
+          mvPosition.y += flutter * 0.012;
         #endif
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;
@@ -196,7 +250,8 @@ function LeafyTrees({ spots }) {
   const woodGeo = useMemo(() => new THREE.CylinderGeometry(0.7, 1, 1, 6).translate(0, 0.5, 0), [])
   const woodMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#7a5468', roughness: 0.9, flatShading: true }), [])
   const coreGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), [])
-  const coreMat = useMemo(() => new THREE.MeshBasicMaterial(), []) // unlit: reads as deep shade, no facets
+  const coreTexture = useMemo(makeCoreTexture, [])
+  const coreMat = useMemo(() => new THREE.MeshLambertMaterial({ map: coreTexture }), [coreTexture])
   const fallenGeo = useMemo(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), [])
   const fallenMat = useMemo(() => new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.5 }), [texture])
 

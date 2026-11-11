@@ -1,0 +1,65 @@
+// Small illustrated thumbnails for each location (SVG, no image files needed)
+export default function LocationArt({ kind }) {
+  return (
+    <svg className={`loc-art art-${kind}`} viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {kind === 'village' && (
+        <>
+          <defs>
+            <linearGradient id="sky-v" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffd3a1" />
+              <stop offset="1" stopColor="#f6a6b2" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="240" fill="url(#sky-v)" />
+          <path d="M0 150 Q100 110 200 140 T400 130 V240 H0Z" fill="#7bbf5c" />
+          <path d="M0 190 Q120 160 230 185 T400 175 V240 H0Z" fill="#5fae4f" />
+          <path d="M-10 230 C100 170 260 250 410 180" stroke="#5b5566" strokeWidth="22" fill="none" />
+          <path d="M-10 230 C100 170 260 250 410 180" stroke="#fff3c4" strokeWidth="2" strokeDasharray="10 10" fill="none" />
+          <ellipse cx="300" cy="160" rx="55" ry="12" fill="#5ec4e0" />
+          {[
+            [60, 140, '#ff7a2f'],
+            [110, 128, '#e3b934'],
+            [170, 146, '#c9332c'],
+            [350, 132, '#ff7fa8'],
+            [235, 128, '#6cbf4a'],
+          ].map(([x, y, c], i) => (
+            <g key={i}>
+              <rect x={x - 3} y={y} width="6" height="22" fill="#7a5468" />
+              <circle cx={x} cy={y - 6} r="20" fill={c} />
+              <circle cx={x - 12} cy={y + 2} r="12" fill={c} />
+              <circle cx={x + 12} cy={y} r="13" fill={c} />
+            </g>
+          ))}
+          <rect x="130" y="155" width="34" height="24" fill="#fffaf0" />
+          <path d="M126 157 L147 138 L168 157Z" fill="#e2595f" />
+        </>
+      )}
+      {kind === 'city' && (
+        <>
+          <rect width="400" height="240" fill="#140b26" />
+          {[20, 70, 110, 170, 230, 280, 330].map((x, i) => (
+            <rect key={i} x={x} y={60 + ((i * 37) % 70)} width="44" height="200" fill="#241540" stroke="#8b5cf6" strokeOpacity="0.5" />
+          ))}
+          <rect x="0" y="200" width="400" height="40" fill="#0b0710" />
+          <path d="M0 215 H400" stroke="#ff2e4d" strokeWidth="2" />
+        </>
+      )}
+      {kind === 'canyon' && (
+        <>
+          <rect width="400" height="240" fill="#ffb27a" />
+          <path d="M0 240 V120 L60 90 L90 130 L140 80 L170 120 V240Z" fill="#c4502f" />
+          <path d="M240 240 V100 L280 70 L330 110 L360 80 L400 110 V240Z" fill="#a83e27" />
+          <path d="M150 240 C190 200 220 200 260 240" fill="#e08a50" />
+        </>
+      )}
+      {kind === 'snow' && (
+        <>
+          <rect width="400" height="240" fill="#cfe3f5" />
+          <path d="M0 240 L110 70 L190 170 L260 90 L400 240Z" fill="#8ea7c4" />
+          <path d="M110 70 L135 110 L90 102Z M260 90 L285 125 L240 120Z" fill="#fff" />
+          <path d="M0 240 C120 190 260 220 400 200 V240Z" fill="#fff" />
+        </>
+      )}
+    </svg>
+  )
+}

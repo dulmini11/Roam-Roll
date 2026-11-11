@@ -1,45 +1,44 @@
-import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
-import World from './world/World'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import Landing from './landing/Landing'
+import LocationSelect from './locations/LocationSelect'
+
+// The 3D world is only downloaded when a location is opened
+const Game = lazy(() => import('./game/Game'))
+
+// Routes: #/ landing · #/play location select · #/play/<location> game
+function readRoute() {
+  const hash = window.location.hash.replace(/^#\/?/, '')
+  if (hash.startsWith('play/')) return { screen: 'game', location: hash.slice(5) }
+  if (hash === 'play') return { screen: 'locations' }
+  return { screen: 'landing' }
+}
 
 export default function App() {
-  return (
-    <>
-      <Canvas shadows dpr={[1, 1.5]} camera={{ position: [90, 75, 110], fov: 45, near: 0.5, far: 1000 }}
-        onCreated={(state) => {
-          if (import.meta.env.DEV) window.__r3f = state
-        }}
-      >
-        <color attach="background" args={['#bfe3f0']} />
-        <fog attach="fog" args={['#bfe3f0', 160, 420]} />
+  const [route, setRoute] = useState(readRoute)
 
-        <hemisphereLight args={['#fff4e0', '#7bbf5c', 0.9]} />
-        <directionalLight
-          position={[80, 120, 50]}
-          intensity={2.2}
-          color="#fff1d6"
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-bias={-0.0004}
-          shadow-camera-left={-140}
-          shadow-camera-right={140}
-          shadow-camera-top={140}
-          shadow-camera-bottom={-140}
-          shadow-camera-far={400}
-        />
+  useEffect(() => {
+    // in-page links like #garage keep the landing screen and just scroll
+    const onChange = () => {
+      const next = readRoute()
+      setRoute((prev) => {
+        if (prev.screen !== next.screen || prev.location !== next.location) {
+          window.scrollTo(0, 0)
+          return next
+        }
+        return prev
+      })
+    }
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
 
-        <World />
-
-        <OrbitControls
-          makeDefault
-          target={[0, 0, 0]}
-          maxPolarAngle={Math.PI / 2.15}
-          minDistance={15}
-          maxDistance={260}
-          enableDamping
-        />
-      </Canvas>
-      <div className="hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
-    </>
-  )
+  if (route.screen === 'locations') return <LocationSelect />
+  if (route.screen === 'game') {
+    return (
+      <Suspense fallback={<div className="screen-loader">Loading location…</div>}>
+        <Game locationId={route.location} />
+      </Suspense>
+    )
+  }
+  return <Landing />
 }

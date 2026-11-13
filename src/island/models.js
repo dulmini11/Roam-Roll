@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { carPackVariants, findByName, meshesUnder, bakeParts, normalizeParts, variantsFromChildren } from '../shared/kit'
+import { carPackVariants, meshesUnder, bakeParts, normalizeParts, variantsFromChildren } from '../shared/kit'
 
 const URL = {
-  maple: '/models/island/maple_tree.glb',
+  realTree: '/models/island/real_tree.glb',
   trees: '/models/island/tree_low_poly.glb',
   cloud: '/models/island/cloud.glb',
   carPack: '/models/island/car_pack.glb',
@@ -17,7 +17,7 @@ function fixTreeMaterials(parts) {
   for (const { material: m } of parts) {
     m.opacity = 1 // these files fade the leaves, which turns them grey
     if (m.emissiveMap || (m.emissive && m.emissive.getHex() !== 0)) {
-      m.emissive.set(0x000000) // the maple leaves glow grey-white otherwise
+      m.emissive.set(0x000000) // some leaves glow grey-white otherwise
       m.emissiveMap = null
     }
     m.needsUpdate = true
@@ -27,31 +27,29 @@ function fixTreeMaterials(parts) {
 
 /** Tree models, each 1 m tall (scale = height in metres) */
 export function useTreeKinds() {
-  const maple = useGLTF(URL.maple).scene
+  const real = useGLTF(URL.realTree).scene
   const low = useGLTF(URL.trees).scene
   return useMemo(() => {
-    // the maple file also has a ground patch — use only the tree itself
-    const mapleTree = normalizeParts(bakeParts(meshesUnder(findByName(maple, 'instance_0')), maple, { cutout: true, doubleSide: true }), {
-      height: 1,
-    })
+    const [realTree] = variantsFromChildren(real, 'RootNode', { cutout: true, height: 1 })
     const [tree1, tree2] = variantsFromChildren(low, 'RootNode', { cutout: true, height: 1 })
-    return { maple: fixTreeMaterials(mapleTree), tree1: fixTreeMaterials(tree1), tree2: fixTreeMaterials(tree2) }
-  }, [maple, low])
+    return { real: fixTreeMaterials(realTree), tree1: fixTreeMaterials(tree1), tree2: fixTreeMaterials(tree2) }
+  }, [real, low])
 }
 
-/** Cloud model, 1 m long */
+/** Your cloud model (stacked soft puff cards), scaled to 1 m long */
 export function useCloud() {
   const scene = useGLTF(URL.cloud).scene
   return useMemo(() => {
     const parts = normalizeParts(bakeParts(meshesUnder(scene), scene, { doubleSide: true }), { length: 1 })
+    // The puff shape is in the texture's transparency. Lit + pre-multiplied it renders grey-black,
+    // so draw it unlit pure white and use the texture only as the shape.
     return parts.map(({ geometry, material }) => ({
       geometry,
-      // use the cloud texture as a see-through mask: bright = white cloud, dark = clear sky
       material: new THREE.MeshBasicMaterial({
         color: '#ffffff',
-        alphaMap: material.map ?? material.emissiveMap,
+        alphaMap: material.map,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.12,
         depthWrite: false,
         side: THREE.DoubleSide,
         fog: false,

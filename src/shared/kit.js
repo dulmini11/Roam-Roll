@@ -49,7 +49,7 @@ export function bakeParts(meshes, root, { cutout = false, doubleSide = false } =
     const material = mat.clone()
     if (cutout && (material.transparent || material.alphaMap || material.map)) {
       material.transparent = false
-      material.alphaTest = 0.5
+      material.alphaTest = material.alphaTest || 0.5 // keep the model's own cut-off if it has one
       material.depthWrite = true
     }
     if (doubleSide) material.side = THREE.DoubleSide

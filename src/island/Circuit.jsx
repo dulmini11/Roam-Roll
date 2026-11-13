@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { circuit, SERVICE_ROADS, ROAD_WIDTH, PIT, CROSSING, BRIDGE_RADIUS, SKIRT_SLOPE } from './layout'
+import { circuit, SERVICE_ROADS, ROAD_WIDTH, PIT, CROSSINGS, BRIDGE_RADIUS, SKIRT_SLOPE } from './layout'
 
 const N = 1000
 const DECK = 1.3 // bridge deck thickness
@@ -30,7 +30,8 @@ function sampleCurve(curve, n, closed) {
     for (let k = -W; k <= W; k++) sum += raw[closed ? (i + k + n) % n : Math.max(0, Math.min(n, i + k))]
     return sum / (2 * W + 1)
   })
-  const bridge = pts.map((p) => Math.hypot(p.x - CROSSING.x, p.z - CROSSING.z) < BRIDGE_RADIUS && p.y > 2)
+  // upper-level road near any crossing is a bridge (no embankment, so the lower road stays open)
+  const bridge = pts.map((p) => CROSSINGS.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < BRIDGE_RADIUS && p.y > c.low + 2))
   return { pts, sides, curv, bridge, n }
 }
 

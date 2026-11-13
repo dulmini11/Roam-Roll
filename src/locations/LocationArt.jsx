@@ -34,6 +34,33 @@ export default function LocationArt({ kind }) {
           <path d="M126 157 L147 138 L168 157Z" fill="#e2595f" />
         </>
       )}
+      {kind === 'island' && (
+        <>
+          <rect width="400" height="240" fill="#38b3e6" />
+          <path d="M40 150 C60 70 200 40 330 70 C390 85 395 160 330 185 C230 220 70 215 40 150Z" fill="#e7c896" />
+          <path d="M52 146 C70 78 200 52 326 80 C380 94 382 156 324 176 C230 208 78 204 52 146Z" fill="#6faa45" />
+          <path
+            d="M110 140 C120 100 170 92 220 96 C270 100 300 118 290 140 C280 160 240 150 220 160 C190 172 150 170 130 160 C116 154 108 150 110 140Z"
+            fill="none"
+            stroke="#45424d"
+            strokeWidth="9"
+          />
+          <path
+            d="M110 140 C120 100 170 92 220 96 C270 100 300 118 290 140 C280 160 240 150 220 160 C190 172 150 170 130 160 C116 154 108 150 110 140Z"
+            fill="none"
+            stroke="#4fae84"
+            strokeWidth="2"
+            strokeDasharray="1 0"
+            opacity="0.5"
+          />
+          {[[80, 120], [95, 160], [160, 75], [250, 78], [310, 100], [300, 165], [200, 190], [175, 128]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="9" fill={i % 4 === 0 ? '#f0a35e' : '#3f8f3a'} />
+          ))}
+          <ellipse cx="205" cy="128" rx="14" ry="8" fill="#5fc4c0" />
+          <circle cx="350" cy="40" r="10" fill="#e2453f" />
+          <path d="M346 49 L354 49 L352 56 L348 56Z" fill="#8a5a3c" />
+        </>
+      )}
       {kind === 'city' && (
         <>
           <rect width="400" height="240" fill="#140b26" />

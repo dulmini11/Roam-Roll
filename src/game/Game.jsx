@@ -1,14 +1,20 @@
+import { lazy, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import World from '../world/World'
 import { LOCATIONS } from '../locations/locations'
 import './game.css'
 
-// Location 1: the village world
+// Each location's world is its own chunk, downloaded only when opened
+const WORLDS = {
+  village: lazy(() => import('../world/Village')),
+  island: lazy(() => import('../island/Island')),
+}
+
 export default function Game({ locationId }) {
   const location = LOCATIONS.find((l) => l.id === locationId && l.available)
+  const World = location && WORLDS[location.world]
 
-  if (!location) {
+  if (!World) {
     return (
       <div className="game-missing">
         <p>That location isn't open yet.</p>
@@ -17,42 +23,29 @@ export default function Game({ locationId }) {
     )
   }
 
+  const view = location.view
+
   return (
-    <div className="game-screen">
+    <div className="game-screen" style={{ background: view.sky }}>
       <Canvas
+        key={location.id}
         shadows
         dpr={[1, 1.5]}
-        camera={{ position: [90, 75, 110], fov: 45, near: 0.5, far: 1000 }}
+        camera={{ position: view.camera, fov: 45, near: 0.5, far: view.far }}
         onCreated={(state) => {
           if (import.meta.env.DEV) window.__r3f = state
         }}
       >
-        <color attach="background" args={['#bfe3f0']} />
-        <fog attach="fog" args={['#bfe3f0', 160, 420]} />
-
-        <hemisphereLight args={['#fff4e0', '#7bbf5c', 0.9]} />
-        <directionalLight
-          position={[80, 120, 50]}
-          intensity={2.2}
-          color="#fff1d6"
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-bias={-0.0004}
-          shadow-camera-left={-140}
-          shadow-camera-right={140}
-          shadow-camera-top={140}
-          shadow-camera-bottom={-140}
-          shadow-camera-far={400}
-        />
-
-        <World />
+        <Suspense fallback={null}>
+          <World />
+        </Suspense>
 
         <OrbitControls
           makeDefault
           target={[0, 0, 0]}
           maxPolarAngle={Math.PI / 2.15}
           minDistance={15}
-          maxDistance={260}
+          maxDistance={view.maxDistance}
           enableDamping
         />
       </Canvas>

@@ -17,8 +17,8 @@ export default function Props() {
   )
 }
 
-function Rocks() {
-  const items = useMemo(() => scatter(70, 11, { roadGap: 7 }), [])
+export function Rocks({ items: given }) {
+  const items = useMemo(() => given ?? scatter(70, 11, { roadGap: 7 }), [given])
   const geo = useMemo(() => new THREE.DodecahedronGeometry(1, 0), [])
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#a7a1ae', flatShading: true }), [])
   const place = useMemo(
@@ -33,8 +33,8 @@ function Rocks() {
   return <Instanced items={items} geometry={geo} material={mat} place={place} />
 }
 
-function Bushes() {
-  const items = useMemo(() => scatter(140, 23, { roadGap: 6 }), [])
+export function Bushes({ items: given }) {
+  const items = useMemo(() => given ?? scatter(140, 23, { roadGap: 6 }), [given])
   const geo = useMemo(() => new THREE.IcosahedronGeometry(0.9, 0), [])
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5fae4f', flatShading: true }), [])
   const place = useMemo(
@@ -49,8 +49,8 @@ function Bushes() {
   return <Instanced items={items} geometry={geo} material={mat} place={place} />
 }
 
-function Flowers() {
-  const items = useMemo(() => scatter(400, 31, { roadGap: 6, lakeGap: 1 }), [])
+export function Flowers({ items: given }) {
+  const items = useMemo(() => given ?? scatter(400, 31, { roadGap: 6, lakeGap: 1 }), [given])
   const colors = ['#ff8fab', '#ffd166', '#ffffff', '#c39bff']
   const groups = useMemo(() => colors.map((_, k) => items.filter((_, i) => i % colors.length === k)), [items])
   const geo = useMemo(() => new THREE.IcosahedronGeometry(0.22, 0), [])

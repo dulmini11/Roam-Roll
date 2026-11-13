@@ -1,0 +1,265 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { circuit, SERVICE_ROADS, ROAD_WIDTH, PIT, CROSSING, BRIDGE_RADIUS, SKIRT_SLOPE } from './layout'
+
+const N = 1000
+const DECK = 1.3 // bridge deck thickness
+
+// Sample the curve once: points, flat side vectors, signed curvature, bridge flags
+function sampleCurve(curve, n, closed) {
+  const pts = []
+  const sides = []
+  const flat = []
+  for (let i = 0; i <= n; i++) {
+    const u = closed ? (i % n) / n : i / n
+    const p = curve.getPointAt(u)
+    const t = curve.getTangentAt(u)
+    pts.push(p)
+    const len = Math.hypot(t.x, t.z) || 1
+    flat.push(new THREE.Vector2(t.x / len, t.z / len))
+    sides.push(new THREE.Vector2(-t.z / len, t.x / len)) // left side, level with the ground
+  }
+  // curvature (+ = bending toward the left side)
+  const raw = flat.map((t, i) => {
+    const t2 = flat[Math.min(i + 1, n)]
+    return -(t.y * t2.x - t.x * t2.y)
+  })
+  const W = 8
+  const curv = raw.map((_, i) => {
+    let sum = 0
+    for (let k = -W; k <= W; k++) sum += raw[closed ? (i + k + n) % n : Math.max(0, Math.min(n, i + k))]
+    return sum / (2 * W + 1)
+  })
+  const bridge = pts.map((p) => Math.hypot(p.x - CROSSING.x, p.z - CROSSING.z) < BRIDGE_RADIUS && p.y > 2)
+  return { pts, sides, curv, bridge, n }
+}
+
+/**
+ * Strip along the samples between two side offsets (to > from).
+ * yFrom / yTo give the height of each edge (defaults: road height + lift).
+ */
+function strip(s, { from, to, lift = 0, yFrom, yTo, colorAt }) {
+  const pos = []
+  const col = []
+  const edge = (i, off, y) => {
+    const p = s.pts[i]
+    const sd = s.sides[i]
+    return [p.x + sd.x * off, y ?? p.y + lift, p.z + sd.y * off]
+  }
+  for (let i = 0; i < s.n; i++) {
+    const a0 = from(i), a1 = to(i), b0 = from(i + 1), b1 = to(i + 1)
+    if (a1 - a0 < 0.01 && b1 - b0 < 0.01) continue
+    const a = edge(i, a0, yFrom?.(i))
+    const b = edge(i, a1, yTo?.(i))
+    const c = edge(i + 1, b0, yFrom?.(i + 1))
+    const d = edge(i + 1, b1, yTo?.(i + 1))
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c)
+    if (colorAt) {
+      const k = colorAt(i)
+      for (let v = 0; v < 6; v++) col.push(k.r, k.g, k.b)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  if (colorAt) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+// vertical wall along one side offset, from bottom(i) to top(i) height; only where `when(i)`
+function wall(s, off, bottom, top, when) {
+  const pos = []
+  for (let i = 0; i < s.n; i++) {
+    if (!when(i) || !when(i + 1)) continue
+    const P = (j, y) => [s.pts[j].x + s.sides[j].x * off, y, s.pts[j].z + s.sides[j].y * off]
+    const a = P(i, bottom(i)), b = P(i, top(i)), c = P(i + 1, bottom(i + 1)), d = P(i + 1, top(i + 1))
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+export default function Circuit() {
+  const parts = useMemo(() => {
+    const s = sampleCurve(circuit, N, true)
+    const half = ROAD_WIDTH / 2
+    const onBridge = (i) => s.bridge[i % N]
+    const raised = (i) => s.pts[i % N].y > 0.5
+
+    // grass verge (narrow on the bridge, where the walls are)
+    const verge = (i) => (onBridge(i) ? half + 1 : half + 3.5)
+    // sand run-off on the outside of corners at ground level
+    const runoff = (i, side) => {
+      if (raised(i)) return 0
+      const c = s.curv[i % N]
+      const outside = c > 0 ? -1 : 1
+      if (outside !== side) return 0
+      return Math.min(16, Math.max(0, (Math.abs(c) - 0.012) * 420))
+    }
+    const kerb = (i) => (Math.abs(s.curv[i % N]) > 0.018 && !onBridge(i) ? 1.5 : 0)
+    // embankment under raised road (not on the bridge — cars drive underneath there)
+    const skirt = (i) => (onBridge(i) ? 0 : Math.max(0, s.pts[i % N].y - 0.05) * SKIRT_SLOPE)
+    const ground = () => 0.02
+    const top = (i) => s.pts[i % N].y + 0.03
+
+    const red = new THREE.Color('#e2453f')
+    const white = new THREE.Color('#ffffff')
+    const stripe = (i) => (Math.floor(i / 2) % 2 ? red : white)
+
+    // start line on the main straight
+    let startI = 0
+    let best = Infinity
+    s.pts.forEach((p, i) => {
+      const d = (p.x - 60) ** 2 + (p.z + 64) ** 2
+      if (d < best) (best = d), (startI = i)
+    })
+    const sp = s.pts[startI]
+    const sf = s.sides[startI]
+
+    // bridge pillars: pairs under the deck, skipping any that would stand on the lower road
+    const pillars = []
+    for (let i = 0; i < N; i += 7) {
+      if (!onBridge(i)) continue
+      const p = s.pts[i]
+      for (const side of [-1, 1]) {
+        const x = p.x + s.sides[i].x * (half - 0.5) * side
+        const z = p.z + s.sides[i].y * (half - 0.5) * side
+        const blocked = s.pts.some((q) => q.y < 1.5 && Math.hypot(q.x - x, q.z - z) < half + 2.5)
+        if (!blocked) pillars.push({ x, z, h: p.y - DECK })
+      }
+    }
+
+    const services = SERVICE_ROADS.map((r) => {
+      const svc = sampleCurve(r, Math.max(8, Math.ceil(r.getLength() / 3)), false)
+      svc.bridge = svc.bridge.map(() => false)
+      return strip(svc, { from: () => -2.6, to: () => 2.6, lift: 0.06 })
+    })
+
+    return {
+      skirtL: strip(s, { from: verge, to: (i) => verge(i) + skirt(i), yFrom: top, yTo: ground }),
+      skirtR: strip(s, { from: (i) => -verge(i) - skirt(i), to: (i) => -verge(i), yFrom: ground, yTo: top }),
+      verge: strip(s, { from: (i) => -verge(i), to: verge, lift: 0.04 }),
+      runL: strip(s, { from: verge, to: (i) => verge(i) + runoff(i, 1), lift: 0.05 }),
+      runR: strip(s, { from: (i) => -verge(i) - runoff(i, -1), to: (i) => -verge(i), lift: 0.05 }),
+      asphalt: strip(s, { from: () => -half, to: () => half, lift: 0.08 }),
+      lineL: strip(s, { from: () => half - 0.7, to: () => half - 0.35, lift: 0.1 }),
+      lineR: strip(s, { from: () => -half + 0.35, to: () => -half + 0.7, lift: 0.1 }),
+      kerbL: strip(s, { from: () => half, to: (i) => half + kerb(i), lift: 0.09, colorAt: stripe }),
+      kerbR: strip(s, { from: (i) => -half - kerb(i), to: () => -half, lift: 0.09, colorAt: stripe }),
+      // bridge: side walls above the deck, deck sides and underside
+      wallL: wall(s, half + 1, (i) => s.pts[i].y, (i) => s.pts[i].y + 1.2, onBridge),
+      wallR: wall(s, -half - 1, (i) => s.pts[i].y, (i) => s.pts[i].y + 1.2, onBridge),
+      deckL: wall(s, half + 1, (i) => s.pts[i].y - DECK, (i) => s.pts[i].y, onBridge),
+      deckR: wall(s, -half - 1, (i) => s.pts[i].y - DECK, (i) => s.pts[i].y, onBridge),
+      deckBottom: strip(s, {
+        from: (i) => (onBridge(i) ? -half - 1 : 0),
+        to: (i) => (onBridge(i) ? half + 1 : 0),
+        lift: -DECK,
+      }),
+      pillars,
+      services,
+      // flat tangent is (side.y, -side.x); the line's width runs across the road
+      start: { x: sp.x, y: sp.y, z: sp.z, angle: Math.atan2(sf.y, -sf.x) },
+    }
+  }, [])
+
+  const checker = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 208
+    c.height = 32
+    const ctx = c.getContext('2d')
+    for (let x = 0; x < 13; x++)
+      for (let y = 0; y < 2; y++) {
+        ctx.fillStyle = (x + y) % 2 ? '#222' : '#fff'
+        ctx.fillRect(x * 16, y * 16, 16, 16)
+      }
+    const t = new THREE.CanvasTexture(c)
+    t.magFilter = THREE.NearestFilter
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
+
+  const pillarRef = useRef()
+  useLayoutEffect(() => {
+    const d = new THREE.Object3D()
+    parts.pillars.forEach((p, i) => {
+      d.position.set(p.x, p.h / 2, p.z)
+      d.scale.set(1, p.h, 1)
+      d.updateMatrix()
+      pillarRef.current.setMatrixAt(i, d.matrix)
+    })
+    pillarRef.current.instanceMatrix.needsUpdate = true
+    pillarRef.current.computeBoundingSphere()
+  }, [parts])
+
+  const concrete = '#d9d5ce'
+  return (
+    <group>
+      <mesh geometry={parts.skirtL} receiveShadow>
+        <meshStandardMaterial color="#6ea944" roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={parts.skirtR} receiveShadow>
+        <meshStandardMaterial color="#6ea944" roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={parts.verge} receiveShadow>
+        <meshStandardMaterial color="#4fae84" roughness={1} />
+      </mesh>
+      <mesh geometry={parts.runL} receiveShadow>
+        <meshStandardMaterial color="#ecd9a8" roughness={1} />
+      </mesh>
+      <mesh geometry={parts.runR} receiveShadow>
+        <meshStandardMaterial color="#ecd9a8" roughness={1} />
+      </mesh>
+      <mesh geometry={parts.asphalt} receiveShadow castShadow>
+        <meshStandardMaterial color="#45424d" roughness={0.9} />
+      </mesh>
+      <mesh geometry={parts.lineL}>
+        <meshStandardMaterial color="#f4f4f4" />
+      </mesh>
+      <mesh geometry={parts.lineR}>
+        <meshStandardMaterial color="#f4f4f4" />
+      </mesh>
+      <mesh geometry={parts.kerbL}>
+        <meshStandardMaterial vertexColors roughness={0.8} />
+      </mesh>
+      <mesh geometry={parts.kerbR}>
+        <meshStandardMaterial vertexColors roughness={0.8} />
+      </mesh>
+
+      {/* bridge */}
+      {['wallL', 'wallR'].map((k) => (
+        <mesh key={k} geometry={parts[k]} castShadow>
+          <meshStandardMaterial color="#f4f2ee" side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {['deckL', 'deckR', 'deckBottom'].map((k) => (
+        <mesh key={k} geometry={parts[k]} castShadow receiveShadow>
+          <meshStandardMaterial color={concrete} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      <instancedMesh ref={pillarRef} args={[undefined, undefined, parts.pillars.length]} castShadow>
+        <boxGeometry args={[1.6, 1, 1.6]} />
+        <meshStandardMaterial color={concrete} />
+      </instancedMesh>
+
+      {parts.services.map((g, i) => (
+        <mesh key={i} geometry={g} receiveShadow>
+          <meshStandardMaterial color="#5c5866" roughness={0.95} />
+        </mesh>
+      ))}
+
+      {/* pit lane alongside the main straight */}
+      <mesh rotation-x={-Math.PI / 2} position={[(PIT.x0 + PIT.x1) / 2, 0.07, PIT.z1 + 2.8]} receiveShadow>
+        <planeGeometry args={[PIT.x1 - PIT.x0, 5]} />
+        <meshStandardMaterial color="#55525d" roughness={0.9} />
+      </mesh>
+
+      <mesh position={[parts.start.x, parts.start.y + 0.12, parts.start.z]} rotation={[-Math.PI / 2, 0, parts.start.angle]}>
+        <planeGeometry args={[ROAD_WIDTH, 2]} />
+        <meshStandardMaterial map={checker} />
+      </mesh>
+    </group>
+  )
+}

@@ -5,12 +5,16 @@ import Instanced from './Instanced'
 import { scatter, seededRandom } from './track'
 
 // Leaf colour palettes: [main, highlight]
+// spots may set `p` to pick a palette; otherwise the first five are chosen at random
 const PALETTES = [
   ['#ff7a2f', '#ffb25a'], // orange
   ['#c9332c', '#f0623e'], // red
   ['#ff7fa8', '#ffb3cc'], // pink
   ['#e3b934', '#f6e06a'], // yellow
   ['#6cbf4a', '#b6e06a'], // green
+  ['#3f8f3a', '#86c95e'], // 5: forest green
+  ['#2f7a45', '#6fbf63'], // 6: deep green
+  ['#7fb83a', '#c4e070'], // 7: lime
 ]
 const SHADE = new THREE.Color('#4a1838') // purple-ish shadow colour inside the crowns
 
@@ -99,12 +103,13 @@ function buildForest(spots) {
 
   for (const spot of spots) {
     // tree size varies a lot: small saplings up to big old trees
-    const size = 0.6 + spot.s * 1.3
+    const size = spot.size ?? 0.6 + spot.s * 1.3
     // some trees have finer leaves than others
-    const leafScale = 0.8 + rand() * 0.45
+    // spots can ask for bigger leaves (`leaf`) and fewer clumps (`density`) — good for far-away forests
+    const leafScale = (spot.leaf ?? 1) * (0.8 + rand() * 0.45)
     // most trees are bright; about 1 in 5 is a darker, shadier tree
     const treeTone = rand() < 0.2 ? -0.2 : 0.08
-    const [main, light] = PALETTES[Math.floor(spot.r * PALETTES.length) % PALETTES.length]
+    const [main, light] = PALETTES[spot.p ?? Math.floor(spot.r * 5) % 5]
     const cMain = new THREE.Color(main)
     const cLight = new THREE.Color(light)
 
@@ -133,7 +138,7 @@ function buildForest(spots) {
       })
 
       // Leaves grow in tight clumps spread over the crown
-      const clusters = Math.floor(blob.r * blob.r * CLUSTER_DENSITY)
+      const clusters = Math.floor(blob.r * blob.r * CLUSTER_DENSITY * (spot.density ?? 1))
       for (let k = 0; k < clusters; k++) {
         n.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1)
         if (n.lengthSq() < 0.0001) continue
@@ -236,7 +241,7 @@ function useWindMaterial(texture) {
   return material
 }
 
-function LeafyTrees({ spots }) {
+export function LeafyTrees({ spots }) {
   const leafRef = useRef()
   const woodRef = useRef()
   const fallenRef = useRef()
@@ -300,7 +305,7 @@ function LeafyTrees({ spots }) {
   )
 }
 
-function Pines({ spots }) {
+export function Pines({ spots }) {
   const g = useMemo(
     () => ({
       trunk: new THREE.CylinderGeometry(0.25, 0.4, 2, 6).translate(0, 1, 0),

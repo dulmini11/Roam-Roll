@@ -1,4 +1,5 @@
 // All locations. Only `available` ones can be played; the rest show as "coming soon".
+// `world` picks the 3D world, `view` sets the starting camera and sky colour.
 export const LOCATIONS = [
   {
     id: 'village',
@@ -8,15 +9,19 @@ export const LOCATIONS = [
     tags: ['Loop track', 'Lake', 'Day'],
     available: true,
     art: 'village',
+    world: 'village',
+    view: { camera: [90, 75, 110], maxDistance: 260, far: 1000, sky: '#bfe3f0' },
   },
   {
-    id: 'neon-city',
+    id: 'island',
     number: '02',
-    name: 'Neon City',
-    tagline: 'Wet streets, tall towers and lights that never sleep.',
-    tags: ['City', 'Night'],
-    available: false,
-    art: 'city',
+    name: 'Island Circuit',
+    tagline: 'A winding race circuit on a forested island, with sandy cliffs, the sea and hot-air balloons.',
+    tags: ['Race circuit', 'Island', 'Sunny'],
+    available: true,
+    art: 'island',
+    world: 'island',
+    view: { camera: [140, 260, 380], maxDistance: 750, far: 2500, sky: '#8fd3f5' },
   },
   {
     id: 'canyon',

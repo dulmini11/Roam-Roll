@@ -577,3 +577,6 @@
   animation: spin 0.8s linear infinite;
 }
 .heavy-note { color: var(--violet-soft); font-size: 13px; }
+
+.select-car { margin-top: 26px; }
+.more-cars { margin-top: 10px; font-size: 13px; color: var(--muted); }

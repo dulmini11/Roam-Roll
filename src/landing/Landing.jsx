@@ -20,7 +20,8 @@ function CarLoading() {
 
 export default function Landing() {
   const [carIndex, setCarIndex] = useState(0)
-  const car = CARS[carIndex]
+  const SHOWCASE = CARS.slice(0, 4) // the landing page shows a few; the Garage page has them all
+  const car = SHOWCASE[carIndex] ?? SHOWCASE[0]
 
   return (
     <div className="landing">
@@ -33,7 +34,7 @@ export default function Landing() {
       <header className="nav">
         <nav className="nav-pill">
           <a href="#top" className="active">Home</a>
-          <a href="#garage">Garage</a>
+          <a href="#/garage">Garage</a>
           <a href="#locations">Locations</a>
           <a href="#about">About</a>
         </nav>
@@ -115,7 +116,7 @@ export default function Landing() {
           </h2>
           <div className="garage-rule" />
           <div className="car-tabs" role="tablist">
-            {CARS.map((c, i) => (
+            {SHOWCASE.map((c, i) => (
               <button
                 key={c.id}
                 role="tab"
@@ -144,18 +145,22 @@ export default function Landing() {
               </div>
             ))}
           </dl>
+          <a className="btn btn-primary select-car" href="#/garage">
+            Select your car <span aria-hidden="true">→</span>
+          </a>
+          <p className="more-cars">{CARS.length} cars in the Garage</p>
         </div>
         <div className="garage-view" style={{ '--glow': car.glow }}>
           <CarStage car={car} mode="garage" camera={[6, 2.2, 6.5]} fov={32} />
           <CarLoading />
           <div className="garage-nav">
-            <button aria-label="Previous car" onClick={() => setCarIndex((carIndex - 1 + CARS.length) % CARS.length)}>
+            <button aria-label="Previous car" onClick={() => setCarIndex((carIndex - 1 + SHOWCASE.length) % SHOWCASE.length)}>
               ‹
             </button>
             <span>
-              <b>{String(carIndex + 1).padStart(2, '0')}</b> / {String(CARS.length).padStart(2, '0')}
+              <b>{String(carIndex + 1).padStart(2, '0')}</b> / {String(SHOWCASE.length).padStart(2, '0')}
             </span>
-            <button aria-label="Next car" onClick={() => setCarIndex((carIndex + 1) % CARS.length)}>
+            <button aria-label="Next car" onClick={() => setCarIndex((carIndex + 1) % SHOWCASE.length)}>
               ›
             </button>
           </div>

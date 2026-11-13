@@ -1,15 +1,17 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import Landing from './landing/Landing'
 import LocationSelect from './locations/LocationSelect'
+import GaragePage from './garage/GaragePage'
 
 // The 3D world is only downloaded when a location is opened
 const Game = lazy(() => import('./game/Game'))
 
-// Routes: #/ landing · #/play location select · #/play/<location> game
+// Routes: #/ landing · #/garage pick a car · #/play location select · #/play/<location> game
 function readRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '')
   if (hash.startsWith('play/')) return { screen: 'game', location: hash.slice(5) }
   if (hash === 'play') return { screen: 'locations' }
+  if (hash === 'garage') return { screen: 'garage' }
   return { screen: 'landing' }
 }
 
@@ -33,6 +35,7 @@ export default function App() {
   }, [])
 
   if (route.screen === 'locations') return <LocationSelect />
+  if (route.screen === 'garage') return <GaragePage />
   if (route.screen === 'game') {
     return (
       <Suspense fallback={<div className="screen-loader">Loading location…</div>}>

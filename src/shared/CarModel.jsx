@@ -47,16 +47,9 @@ export default function CarModel({ url, length = 4.6, paint, hide, ...props }) {
     const wrap = new THREE.Group()
     wrap.add(car)
 
-    // Some files ship extras far bigger than the car (studio backdrops, floor planes...).
-    // Hide any part much larger than the car's typical parts so it doesn't spoil sizing.
-    wrap.updateMatrixWorld(true)
-    const meshes = []
-    car.traverse((o) => o.isMesh && meshes.push({ o, size: new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()) }))
-    const dims = meshes.map((m) => Math.max(m.size.x, m.size.y, m.size.z)).sort((a, b) => a - b)
-    const typical = dims[Math.floor(dims.length * 0.9)] || 1
-    for (const m of meshes) {
-      if (Math.max(m.size.x, m.size.y, m.size.z) > typical * 4 || hide?.includes(m.o.name)) m.o.visible = false
-    }
+    // Some files ship extras that aren't the car (floor planes, display stands): hide the
+    // parts listed for that car in cars.js so they don't spoil sizing
+    if (hide?.length) car.traverse((o) => o.isMesh && hide.includes(o.name) && (o.visible = false))
 
     let box = visibleBox(wrap)
     let size = box.getSize(new THREE.Vector3())

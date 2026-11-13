@@ -1,0 +1,128 @@
+.gp {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px 24px 28px;
+}
+.gp-glow {
+  position: absolute;
+  inset: 10% -10% auto;
+  height: 70%;
+  background:
+    radial-gradient(35% 45% at 50% 55%, color-mix(in srgb, var(--glow) 35%, transparent), transparent 70%),
+    radial-gradient(30% 40% at 15% 40%, rgba(255, 46, 77, 0.18), transparent 70%),
+    radial-gradient(30% 40% at 85% 40%, rgba(139, 92, 246, 0.2), transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+  transition: background 0.6s;
+}
+
+.gp-top {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.gp-top > :last-child { justify-self: end; }
+.gp-title { text-align: center; }
+.gp-title .eyebrow { margin-bottom: 6px; }
+.gp-title h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(24px, 3.2vw, 40px);
+}
+
+/* the car row */
+.gp-stage {
+  position: relative;
+  height: clamp(340px, 56vh, 640px); /* the 3D view needs a real height to fill */
+  margin: 8px -24px 0;
+}
+.gp-stage canvas { touch-action: pan-y; }
+.gp-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(20, 13, 28, 0.7);
+  color: #fff;
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+  z-index: 2;
+}
+.gp-arrow:hover {
+  background: color-mix(in srgb, var(--glow) 40%, rgba(20, 13, 28, 0.7));
+  border-color: var(--glow);
+  transform: translateY(-50%) scale(1.08);
+}
+.gp-arrow.left { left: 24px; }
+.gp-arrow.right { right: 24px; }
+.gp-loading { top: 8px; }
+
+/* centre car details */
+.gp-info {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  align-items: center;
+  gap: 32px;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 22px 28px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.gp-count { font-family: var(--font-display); font-size: 12px; color: var(--glow); }
+.gp-name h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(22px, 2.6vw, 32px);
+  margin: 4px 0 6px;
+}
+.gp-name p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.gp-select { white-space: nowrap; }
+.gp-select:disabled { cursor: default; transform: none; color: var(--glow); border-color: var(--glow); }
+
+.gp-dots {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.gp-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  transition: all 0.3s;
+}
+.gp-dots i.on { width: 26px; border-radius: 6px; background: var(--glow); }
+
+@media (max-width: 860px) {
+  .gp-info { grid-template-columns: 1fr; gap: 16px; text-align: left; }
+  .gp-select { justify-self: start; }
+}
+@media (max-width: 600px) {
+  .gp { padding: 14px 16px 22px; }
+  .gp-top { grid-template-columns: auto 1fr; }
+  .gp-title { order: 3; grid-column: 1 / -1; }
+  .gp-stage { margin: 4px -16px 0; height: clamp(280px, 46vh, 420px); }
+  .gp-arrow { width: 44px; height: 44px; font-size: 26px; }
+  .gp-arrow.left { left: 12px; }
+  .gp-arrow.right { right: 12px; }
+  .gp-info { padding: 18px; }
+}

@@ -1,9 +1,22 @@
 import { useState } from 'react'
+import { useProgress } from '@react-three/drei'
 import CarStage from './CarStage'
 import { CARS } from '../shared/cars'
 import { LOCATIONS } from '../locations/locations'
 import LocationArt from '../locations/LocationArt'
 import './landing.css'
+
+// download progress while a newly picked car loads
+function CarLoading() {
+  const { active, progress } = useProgress()
+  if (!active) return null
+  return (
+    <div className="car-loading">
+      <span className="spinner" />
+      Loading car… {Math.round(progress)}%
+    </div>
+  )
+}
 
 export default function Landing() {
   const [carIndex, setCarIndex] = useState(0)
@@ -116,7 +129,10 @@ export default function Landing() {
               </button>
             ))}
           </div>
-          <p className="car-blurb">{car.blurb}</p>
+          <p className="car-blurb">
+            {car.blurb}
+            {car.heavy && <span className="heavy-note"> Big detailed model — may take a moment to load.</span>}
+          </p>
           <dl className="stats">
             {Object.entries(car.stats).map(([k, v]) => (
               <div key={k} className="stat">
@@ -131,6 +147,18 @@ export default function Landing() {
         </div>
         <div className="garage-view" style={{ '--glow': car.glow }}>
           <CarStage car={car} mode="garage" camera={[6, 2.2, 6.5]} fov={32} />
+          <CarLoading />
+          <div className="garage-nav">
+            <button aria-label="Previous car" onClick={() => setCarIndex((carIndex - 1 + CARS.length) % CARS.length)}>
+              ‹
+            </button>
+            <span>
+              <b>{String(carIndex + 1).padStart(2, '0')}</b> / {String(CARS.length).padStart(2, '0')}
+            </span>
+            <button aria-label="Next car" onClick={() => setCarIndex((carIndex + 1) % CARS.length)}>
+              ›
+            </button>
+          </div>
           <span className="drag-hint">Drag to spin</span>
         </div>
       </section>

@@ -77,10 +77,13 @@ export default function CarStage({ car, mode = 'hero', camera = [6.5, 2.4, 7.5],
         <Suspense fallback={null}>
           {mode === 'hero' ? (
             <Turntable>
-              <CarModel url={car.model} paint={car.paint} />
+              <CarModel url={car.model} paint={car.paint} hide={car.hide} />
             </Turntable>
           ) : (
-            <CarModel key={car.id} url={car.model} paint={car.paint} />
+            // own Suspense: the studio lights stay on while the next car downloads
+            <Suspense fallback={null}>
+              <CarModel key={car.id} url={car.model} paint={car.paint} hide={car.hide} />
+            </Suspense>
           )}
 
           {/* local studio reflections, no downloads */}

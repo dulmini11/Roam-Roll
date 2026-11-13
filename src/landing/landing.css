@@ -334,7 +334,12 @@
   margin: 26px 0;
   background: linear-gradient(90deg, var(--red), var(--violet));
 }
-.car-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.car-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
 .car-tabs button {
   display: flex;
   align-items: center;
@@ -522,3 +527,53 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-smoke, .streaks i, .mouse::after, .nav-play .dot, .hero-play .ring, .hero-play::before, .hero-play::after { animation: none; }
 }
+
+/* Garage: car counter, arrows and loading badge */
+.garage-nav {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.garage-nav b { font-family: var(--font-display); color: var(--text); }
+.garage-nav button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.garage-nav button:hover { background: color-mix(in srgb, var(--glow) 30%, transparent); border-color: var(--glow); }
+.car-loading {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(14, 9, 20, 0.8);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--glow, var(--red));
+  animation: spin 0.8s linear infinite;
+}
+.heavy-note { color: var(--violet-soft); font-size: 13px; }

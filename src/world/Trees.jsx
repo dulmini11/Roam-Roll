@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import Instanced from './Instanced'
 import { scatter, seededRandom } from './track'
+import { nearBuilding } from './villageLayout'
 
 // Leaf colour palettes: [main, highlight]
 // spots may set `p` to pick a palette; otherwise the first five are chosen at random
@@ -21,10 +22,10 @@ const SHADE = new THREE.Color('#4a1838') // purple-ish shadow colour inside the 
 // Crowns are made of tight leaf clumps.
 // CLUSTER_DENSITY: clumps per crown (scaled by crown size). LEAVES_PER_CLUSTER: leaves in each clump.
 // CLUSTER_RADIUS: how tightly a clump is packed. LEAF_SIZE: size of one leaf.
-const CLUSTER_DENSITY = 18
-const LEAVES_PER_CLUSTER = 30
-const CLUSTER_RADIUS = 0.22
-const LEAF_SIZE = 0.12
+const CLUSTER_DENSITY = 26
+const LEAVES_PER_CLUSTER = 28
+const CLUSTER_RADIUS = 0.27
+const LEAF_SIZE = 0.18
 
 const UP = new THREE.Vector3(0, 1, 0)
 const Z = new THREE.Vector3(0, 0, 1)
@@ -131,7 +132,11 @@ function buildForest(spots) {
     }
 
     for (const blob of blobs) {
-      // dark solid core behind the leaves so no sky shows through gaps
+      // every crown section gets its own uneven, stretched shape so trees don't look like balls
+      const stretch = new THREE.Vector3(0.8 + rand() * 0.45, 0.62 + rand() * 0.35, 0.8 + rand() * 0.45)
+      const lump = [rand() * 6, rand() * 6, rand() * 6]
+
+      // invisible core: draws nothing, only casts the tree's shadow on the ground
       cores.push({
         m: new THREE.Matrix4().compose(blob.c.clone(), new THREE.Quaternion(), new THREE.Vector3().setScalar(blob.r * 0.82)),
         c: cMain.clone().lerp(SHADE, treeTone < 0 ? 0.45 : 0.3),
@@ -143,8 +148,10 @@ function buildForest(spots) {
         n.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1)
         if (n.lengthSq() < 0.0001) continue
         n.normalize()
-        const depth = 0.84 + rand() * 0.14
-        const tip = blob.c.clone().addScaledVector(n, blob.r * depth)
+        // clumps fill the whole crown (more toward the outside), with a lumpy, uneven edge
+        const bumps = 1 + Math.sin(n.x * 3 + lump[0]) * 0.12 + Math.sin(n.y * 4 + lump[1]) * 0.1 + Math.sin(n.z * 3 + lump[2]) * 0.12
+        const depth = (0.62 + Math.sqrt(rand()) * 0.42) * bumps // packed toward the outside so crowns have few gaps
+        const tip = blob.c.clone().add(n.clone().multiplyScalar(blob.r * depth).multiply(stretch))
         const cr = (CLUSTER_RADIUS + rand() * CLUSTER_RADIUS * 0.5) * leafScale * Math.min(1.2, 0.75 + size * 0.25)
 
         // each clump gets its own brightness so clumps read as separate bunches
@@ -173,7 +180,7 @@ function buildForest(spots) {
           // shading: top of crown and outside of each clump are brighter
           const up = n.y * 0.5 + 0.5
           const light01 = THREE.MathUtils.clamp(
-            0.3 + up * 0.5 + (outer + 1) * 0.2 + clumpLight + treeTone + (rand() - 0.5) * 0.2,
+            0.25 + up * 0.5 + (outer + 1) * 0.2 + (depth - 0.8) * 0.6 + clumpLight + treeTone + (rand() - 0.5) * 0.2,
             0,
             1
           )
@@ -256,7 +263,8 @@ export function LeafyTrees({ spots }) {
   const woodMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#7a5468', roughness: 0.9, flatShading: true }), [])
   const coreGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), [])
   const coreTexture = useMemo(makeCoreTexture, [])
-  const coreMat = useMemo(() => new THREE.MeshLambertMaterial({ map: coreTexture }), [coreTexture])
+  // cores are invisible (no colour, no depth) — they only cast the tree's shadow
+  const coreMat = useMemo(() => new THREE.MeshLambertMaterial({ map: coreTexture, colorWrite: false, depthWrite: false }), [coreTexture])
   const fallenGeo = useMemo(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), [])
   const fallenMat = useMemo(() => new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.5 }), [texture])
 
@@ -341,9 +349,10 @@ export function Pines({ spots }) {
 
 export default function Trees() {
   const { leafy, pine } = useMemo(() => {
-    const all = scatter(200, 7, { roadGap: 10 })
+    const all = scatter(200, 7, { roadGap: 10 }).filter((t) => !nearBuilding(t.x, t.z, 11))
     return {
-      leafy: all.filter((t) => t.r < 0.8).map((t) => ({ ...t, r: t.r / 0.8 })),
+      // about 2 in 3 trees green (palettes 4-7), the rest autumn colours (0-3)
+      leafy: all.filter((t) => t.r < 0.8).map((t) => ({ ...t, r: t.r / 0.8, p: t.s < 0.66 ? 4 + (Math.floor(t.r * 40) % 4) : Math.floor(t.r * 40) % 4 })),
       pine: all.filter((t) => t.r >= 0.8),
     }
   }, [])
@@ -351,7 +360,6 @@ export default function Trees() {
   return (
     <group>
       <LeafyTrees spots={leafy} />
-      <Pines spots={pine} />
     </group>
   )
 }

@@ -1,9 +1,6 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
+import { useMemo } from 'react'
 import InstancedParts from '../shared/InstancedParts'
-import { seededRandom } from '../world/track'
-import { useCloud, useTreeKinds } from './models'
+import { useTreeKinds } from './models'
 
 /**
  * Trees from your .glb models, in mixed sizes.
@@ -31,56 +28,5 @@ export function GlbTrees({ spots }) {
   )
 }
 
-/** Clouds from your cloud .glb, drifting slowly high above the island */
-export function GlbClouds({ count = 18, radius = 430, height = 55 }) {
-  const parts = useCloud()
-  const refs = useRef([])
-  const clouds = useMemo(() => {
-    const rand = seededRandom(41)
-    return Array.from({ length: count }, () => ({
-      // spread around the island, over the sea, so they frame the view without hiding the track
-      ...(() => {
-        const a = rand() * Math.PI * 2
-        const r = radius * (0.85 + rand() * 0.5)
-        return { x: Math.cos(a) * r * 1.2, z: Math.sin(a) * r * 0.85 }
-      })(),
-      y: height + rand() * 60,
-      size: 45 + rand() * 50,
-      rot: rand() * Math.PI * 2,
-      speed: 2 + rand() * 3,
-    }))
-  }, [count, radius, height])
-
-  const dummy = useMemo(() => new THREE.Object3D(), [])
-  const write = () => {
-    clouds.forEach((c, i) => {
-      dummy.position.set(c.x, c.y, c.z)
-      dummy.rotation.set(0, c.rot, 0)
-      dummy.scale.setScalar(c.size)
-      dummy.updateMatrix()
-      refs.current.forEach((m) => m && m.setMatrixAt(i, dummy.matrix))
-    })
-    refs.current.forEach((m) => m && (m.instanceMatrix.needsUpdate = true))
-  }
-  useLayoutEffect(() => {
-    write()
-    refs.current.forEach((m) => m && m.computeBoundingSphere())
-  })
-  useFrame((_, dt) => {
-    const limit = radius * 1.9
-    clouds.forEach((c) => {
-      c.x += c.speed * dt
-      if (c.x > limit) c.x = -limit
-    })
-    write()
-  })
-
-  return parts.map((p, i) => (
-    <instancedMesh
-      key={i}
-      ref={(el) => (refs.current[i] = el)}
-      args={[p.geometry, p.material, clouds.length]}
-      frustumCulled={false}
-    />
-  ))
-}
+// clouds now live in shared/Clouds3D so other locations can use them too
+export { GlbClouds } from '../shared/Clouds3D'

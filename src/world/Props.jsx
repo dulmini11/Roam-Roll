@@ -2,8 +2,9 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import Instanced from './Instanced'
 import { scatter, roadCurve, ROAD_WIDTH, WORLD_SIZE } from './track'
+import { nearBuilding } from './villageLayout'
 
-// Rocks, bushes, flowers, street lamps, houses and the boundary fence
+// Rocks, bushes, flowers, street lamps and the boundary fence (houses are in VillageHouses)
 export default function Props() {
   return (
     <group>
@@ -11,14 +12,13 @@ export default function Props() {
       <Bushes />
       <Flowers />
       <Lamps />
-      <Houses />
       <Fence />
     </group>
   )
 }
 
 export function Rocks({ items: given }) {
-  const items = useMemo(() => given ?? scatter(70, 11, { roadGap: 7 }), [given])
+  const items = useMemo(() => given ?? scatter(70, 11, { roadGap: 7 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
   const geo = useMemo(() => new THREE.DodecahedronGeometry(1, 0), [])
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#a7a1ae', flatShading: true }), [])
   const place = useMemo(
@@ -34,7 +34,7 @@ export function Rocks({ items: given }) {
 }
 
 export function Bushes({ items: given }) {
-  const items = useMemo(() => given ?? scatter(140, 23, { roadGap: 6 }), [given])
+  const items = useMemo(() => given ?? scatter(140, 23, { roadGap: 6 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
   const geo = useMemo(() => new THREE.IcosahedronGeometry(0.9, 0), [])
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5fae4f', flatShading: true }), [])
   const place = useMemo(
@@ -50,7 +50,7 @@ export function Bushes({ items: given }) {
 }
 
 export function Flowers({ items: given }) {
-  const items = useMemo(() => given ?? scatter(400, 31, { roadGap: 6, lakeGap: 1 }), [given])
+  const items = useMemo(() => given ?? scatter(400, 31, { roadGap: 6, lakeGap: 1 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
   const colors = ['#ff8fab', '#ffd166', '#ffffff', '#c39bff']
   const groups = useMemo(() => colors.map((_, k) => items.filter((_, i) => i % colors.length === k)), [items])
   const geo = useMemo(() => new THREE.IcosahedronGeometry(0.22, 0), [])
@@ -116,39 +116,6 @@ function Lamps() {
       <Instanced items={items} geometry={g.bulb} material={m.bulb} place={place} castShadow={false} />
     </>
   )
-}
-
-function Houses() {
-  const items = useMemo(() => scatter(14, 77, { roadGap: 14, lakeGap: 8, edge: 20 }), [])
-  const walls = ['#fffaf0', '#ffe3b3', '#cfe8ff', '#ffd6dc']
-  const roofs = ['#e2595f', '#5b7fd6', '#3b2a3f', '#f08a4b']
-  return items.map((h, i) => {
-    const w = 4 + h.s * 3
-    const d = 4 + h.r * 2
-    const ht = 3 + h.s * 1.5
-    return (
-      <group key={i} position={[h.x, 0, h.z]} rotation={[0, h.r * Math.PI * 2, 0]}>
-        <mesh position={[0, ht / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w, ht, d]} />
-          <meshStandardMaterial color={walls[i % walls.length]} />
-        </mesh>
-        <mesh position={[0, ht + 1.1, 0]} rotation={[0, Math.PI / 4, 0]} scale={[w * 0.75, 1, d * 0.75]} castShadow>
-          <coneGeometry args={[1, 2.2, 4]} />
-          <meshStandardMaterial color={roofs[i % roofs.length]} flatShading />
-        </mesh>
-        <mesh position={[0, 0.9, d / 2 + 0.01]}>
-          <planeGeometry args={[0.9, 1.8]} />
-          <meshStandardMaterial color="#8a5a3c" />
-        </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * w * 0.28, ht * 0.6, d / 2 + 0.01]}>
-            <planeGeometry args={[0.8, 0.8]} />
-            <meshStandardMaterial color="#9fd8ff" emissive="#4aa3d8" emissiveIntensity={0.3} />
-          </mesh>
-        ))}
-      </group>
-    )
-  })
 }
 
 function Fence() {

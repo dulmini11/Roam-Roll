@@ -9,8 +9,9 @@ export default function Ground() {
     g.rotateX(-Math.PI / 2)
     const pos = g.attributes.position
     const colors = []
-    const a = new THREE.Color('#8fcf6b')
-    const b = new THREE.Color('#7bbf5c')
+    // one even grass colour, matching the grass carpet so the whole field reads as grass
+    const a = new THREE.Color('#7ab24d')
+    const b = new THREE.Color('#74ac49')
     const c = new THREE.Color()
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)

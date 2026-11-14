@@ -36,16 +36,35 @@ function bakeGeometry(mesh, toRoot) {
  * Merge `meshes` (all under `root`) into parts grouped by material.
  * cutout: turn see-through foliage into alpha-tested (sorts correctly when instanced).
  */
-export function bakeParts(meshes, root, { cutout = false, doubleSide = false } = {}) {
+export function bakeParts(meshes, root, { cutout = false, doubleSide = false, mergeColors = false, mergeByTexture = false } = {}) {
   root.updateMatrixWorld(true)
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert()
   const groups = new Map()
+  const plain = [] // mergeColors: untextured parts, coloured per vertex and drawn together
   for (const m of meshes) {
     const mat = Array.isArray(m.material) ? m.material[0] : m.material
-    if (!groups.has(mat)) groups.set(mat, [])
-    groups.get(mat).push(bakeGeometry(m, toRoot))
+    if (mergeColors && !mat.map && !mat.transparent) {
+      const g = bakeGeometry(m, toRoot)
+      const c = mat.color ?? new THREE.Color(1, 1, 1)
+      const n = g.attributes.position.count
+      const col = new Float32Array(n * 3)
+      for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+      plain.push(g)
+      continue
+    }
+    // mergeByTexture: parts whose materials use the same texture image are drawn together
+    const key = mergeByTexture && mat.map ? mat.map.source ?? mat.map : mat
+    if (!groups.has(key)) groups.set(key, { mat, geos: [] })
+    groups.get(key).geos.push(bakeGeometry(m, toRoot))
   }
-  return [...groups].map(([mat, geos]) => {
+  const merged = plain.length
+    ? [{
+        geometry: mergeGeometries(plain, false),
+        material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide }),
+      }]
+    : []
+  return merged.concat([...groups.values()].map(({ mat, geos }) => {
     const material = mat.clone()
     if (cutout && (material.transparent || material.alphaMap || material.map)) {
       material.transparent = false
@@ -54,7 +73,7 @@ export function bakeParts(meshes, root, { cutout = false, doubleSide = false } =
     }
     if (doubleSide) material.side = THREE.DoubleSide
     return { geometry: mergeGeometries(geos, false), material }
-  })
+  }))
 }
 
 /**

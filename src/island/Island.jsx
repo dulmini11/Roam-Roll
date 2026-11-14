@@ -4,6 +4,7 @@ import Land from './Land'
 import Circuit from './Circuit'
 import Structures from './Structures'
 import Balloons from './Balloons'
+import Grass from './Grass'
 import { forestSpots, scatterFree } from './layout'
 import { Bushes, Rocks, Flowers } from '../world/Props'
 import { GlbTrees, GlbClouds } from './GlbNature'
@@ -70,6 +71,7 @@ export default function Island() {
       <Bushes items={nature.bushes} />
       <Rocks items={nature.rocks} />
       <Flowers items={nature.flowers} />
+      <Grass />
 
       <GlbClouds />
       <Balloons />

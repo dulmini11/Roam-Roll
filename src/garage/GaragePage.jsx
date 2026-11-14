@@ -67,12 +67,14 @@ export default function GaragePage() {
       <div className="gp-glow" aria-hidden="true" />
 
       <header className="gp-top">
-        <a className="btn btn-ghost" href="#/">← Home</a>
+        <a className="gp-home" href="#/" aria-label="Home">
+          ← Home
+        </a>
         <div className="gp-title">
           <p className="eyebrow">The Garage · {CARS.length} cars</p>
           <h1>Select your car</h1>
         </div>
-        <a className="btn btn-primary" href="#/play">
+        <a className="btn btn-primary gp-next" href="#/play">
           Choose location →
         </a>
       </header>
@@ -159,22 +161,6 @@ export default function GaragePage() {
         </button>
       </section>
 
-      {/* every car in the current class — jump straight to one */}
-      <div className="gp-strip" role="tablist">
-        {list.map((c, i) => (
-          <button
-            key={c.id}
-            role="tab"
-            aria-selected={i === index}
-            className={`${i === index ? 'on' : ''} ${selectedId === c.id ? 'chosen' : ''}`}
-            style={{ '--c': c.glow }}
-            onClick={() => i !== index && goTo(i, i > index ? 1 : -1)}
-          >
-            <i />
-            {c.name}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

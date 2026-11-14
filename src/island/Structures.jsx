@@ -2,7 +2,8 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { seededRandom } from '../world/track'
-import { GRANDSTANDS, PARKING, PARKING2, PIT, WHEEL, circuit } from './layout'
+import { PARKING, PARKING2, PIT, WHEEL, circuit, isFree } from './layout'
+import Stands from './Stands'
 import InstancedParts from '../shared/InstancedParts'
 import { useCars } from './models'
 
@@ -41,45 +42,6 @@ function PitBuilding() {
           <meshStandardMaterial color="#e2453f" />
         </mesh>
       </group>
-    </group>
-  )
-}
-
-// Stepped grandstand with coloured seat rows and a roof, facing the track to the north
-function Grandstand({ x0, x1, z0, z1 }) {
-  const w = x1 - x0
-  const d = z1 - z0
-  const tiers = 6
-  const seatColors = ['#e2453f', '#3d7bd9', '#f2c14e', '#3d7bd9', '#e2453f', '#3d7bd9']
-  return (
-    <group position={[(x0 + x1) / 2, 0, z0]}>
-      {Array.from({ length: tiers }, (_, i) => {
-        const h = 1 + i * 1.3
-        const depth = d / tiers
-        return (
-          <group key={i} position={[0, 0, depth * i + depth / 2]}>
-            <mesh position-y={h / 2} castShadow receiveShadow>
-              <boxGeometry args={[w, h, depth]} />
-              <meshStandardMaterial color="#cfcac2" />
-            </mesh>
-            <mesh position={[0, h + 0.15, -depth * 0.15]}>
-              <boxGeometry args={[w - 1, 0.3, depth * 0.5]} />
-              <meshStandardMaterial color={seatColors[i]} />
-            </mesh>
-          </group>
-        )
-      })}
-      {/* roof on posts */}
-      <mesh position={[0, tiers * 1.3 + 5, d * 0.55]} rotation-x={0.08} castShadow>
-        <boxGeometry args={[w + 2, 0.5, d * 0.9]} />
-        <meshStandardMaterial color="#f4f2ee" />
-      </mesh>
-      {Array.from({ length: Math.floor(w / 14) + 1 }, (_, i) => (
-        <mesh key={i} position={[-w / 2 + i * 14, (tiers * 1.3 + 5) / 2, d - 0.5]} castShadow>
-          <boxGeometry args={[0.5, tiers * 1.3 + 5, 0.5]} />
-          <meshStandardMaterial color="#8d8a85" />
-        </mesh>
-      ))}
     </group>
   )
 }
@@ -215,7 +177,16 @@ function Towers() {
     for (const u of [0.08, 0.22, 0.38, 0.55, 0.7, 0.86]) {
       const p = circuit.getPointAt(u)
       const t = circuit.getTangentAt(u)
-      out.push([p.x - t.z * 24, p.z + t.x * 24])
+      const len = Math.hypot(t.x, t.z) || 1
+      // try both sides at a few distances; use the first spot that's clear of track, roads and buildings
+      for (const off of [24, -24, 34, -34, 46, -46]) {
+        const x = p.x - (t.z / len) * off
+        const z = p.z + (t.x / len) * off
+        if (isFree(x, z, { road: 12, pad: 3, coast: 10 })) {
+          out.push([x, z])
+          break
+        }
+      }
     }
     return out
   }, [])
@@ -250,9 +221,7 @@ export default function Structures() {
   return (
     <group>
       <PitBuilding />
-      {GRANDSTANDS.map((g, i) => (
-        <Grandstand key={i} {...g} />
-      ))}
+      <Stands />
       <CarPark lot={PARKING} rows={4} seed={17} />
       <CarPark lot={PARKING2} rows={2} seed={23} fill={0.5} />
       <SportCars />

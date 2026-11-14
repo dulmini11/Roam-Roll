@@ -4,6 +4,7 @@
 // stats: 0–100 bars for the game
 // `heavy` marks very large files so the page can warn before loading.
 // `hide` lists extra parts inside a file (floors, stands) that aren't the car.
+// `flip` turns models built facing backwards so side cars in the Garage show their front.
 export const CAR_CLASSES = ['Hyper', 'Super', 'Race', 'Street']
 
 export const CARS = [
@@ -78,6 +79,7 @@ export const CARS = [
     heavy: true,
     // this file also contains a floor plane and a display stand — hide them
     hide: ['Object_174', 'Object_59', 'Object_60'],
+    flip: true, // this model is built facing the other way; turn it so its nose faces you
     blurb: 'Tuned street coupe, sideways on every bend.',
     specs: { top: 285, power: 680, sprint: 3.6 },
     stats: { speed: 89, accel: 91, handling: 94 },

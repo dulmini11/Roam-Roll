@@ -41,7 +41,8 @@ function Slot({ car, offset, enterFrom }) {
     g.scale.setScalar(g.scale.x + ((centre ? 1 : side) - g.scale.x) * k)
     if (centre) g.rotation.y += dt * 0.35
     else {
-      const target = -offset * 0.6 + Math.PI * 0.25
+      // side cars face the viewer (nose toward the camera); `flip` turns models built the other way
+      const target = -Math.PI / 2 + (car.flip ? Math.PI : 0)
       g.rotation.y += Math.atan2(Math.sin(target - g.rotation.y), Math.cos(target - g.rotation.y)) * k
     }
   })
@@ -86,11 +87,7 @@ function Pedestal({ color }) {
 // soft cones of light from the ceiling onto the centre car
 function LightBeams({ color }) {
   const glow = useLerpColor(color)
-  const beams = [
-    { x: 0, rot: 0, op: 0.07, tint: '#ffffff' },
-    { x: -2.6, rot: -0.28, op: 0.05, tint: null },
-    { x: 2.6, rot: 0.28, op: 0.05, tint: null },
-  ]
+  const beams = [{ x: 0, rot: 0, op: 0.06, tint: null }]
   return beams.map((b, i) => (
     <mesh key={i} position={[b.x, 6, 0.6]} rotation-z={b.rot}>
       <coneGeometry args={[2.6, 12, 48, 1, true]} />
@@ -142,62 +139,6 @@ function Floor() {
   )
 }
 
-// neon light bars on the back wall
-function WallLights({ color }) {
-  const glow = useLerpColor(color)
-  return (
-    <group position={[0, 0, -9]}>
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[s * 9, 3.2, 0]}>
-            <boxGeometry args={[7, 0.08, 0.08]} />
-            <meshBasicMaterial color={glow} toneMapped={false} />
-          </mesh>
-          <mesh position={[s * 9, 2.6, 0]}>
-            <boxGeometry args={[5, 0.05, 0.05]} />
-            <meshBasicMaterial color="#ffffff" toneMapped={false} />
-          </mesh>
-          <mesh position={[s * 13, 1.6, 0]}>
-            <boxGeometry args={[0.08, 3.2, 0.08]} />
-            <meshBasicMaterial color={glow} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  )
-}
-
-// slow floating dust in the light
-function Dust({ count = 160 }) {
-  const ref = useRef()
-  const positions = useMemo(() => {
-    const p = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) {
-      p[i * 3] = (Math.random() - 0.5) * 16
-      p[i * 3 + 1] = Math.random() * 7
-      p[i * 3 + 2] = (Math.random() - 0.5) * 10
-    }
-    return p
-  }, [count])
-  useFrame((_, dt) => {
-    const a = ref.current.geometry.attributes.position
-    for (let i = 0; i < count; i++) {
-      let y = a.getY(i) + dt * 0.15
-      if (y > 7) y = 0
-      a.setY(i, y)
-    }
-    a.needsUpdate = true
-  })
-  return (
-    <points ref={ref}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial size={0.04} color="#ffffff" transparent opacity={0.5} depthWrite={false} />
-    </points>
-  )
-}
-
 // keep all three cars in view on narrow screens
 function FitCamera() {
   const { camera, size } = useThree()
@@ -226,9 +167,7 @@ export default function Showroom({ visible, dir, glow }) {
 
       <Pedestal color={glow} />
       <LightBeams color={glow} />
-      <WallLights color={glow} />
       <Floor />
-      <Dust />
 
       <Suspense fallback={null}>
         <Environment resolution={256} frames={1}>

@@ -3,7 +3,7 @@ import { seededRandom } from '../world/track'
 
 /*
  * Island Circuit layout (x = east, z = south, y = up). Island top is y = 0, sea is below.
- * An advanced circuit that crosses over itself twice:
+ * An advanced circuit that crosses over itself four times:
  *   main straight (east) → turn 1 → down into a spiral loop that climbs a hill and crosses
  *   back over itself on a long viaduct → rolling downhill → climb onto the second bridge →
  *   high section → downhill to the far-west hairpin → back east at ground level,
@@ -21,9 +21,12 @@ const CIRCUIT_POINTS = [
   [140, 82, 10], [128, 62, 10.5], [118, 36, 10], // viaduct back over the track
   [95, 20, 8.5], [60, 26, 5.5], [25, 34, 3.8], // rolling downhill
   [-18, 42, 3.4], [-45, 15, 8.4], [-72, -10, 9], // up onto the second bridge
-  [-112, -34, 7.5], [-160, -50, 4.5], // high section, then downhill
-  [-212, -46, 2], [-246, -12, 1], [-236, 30, 0.4], [-200, 50, 0], // far-west hairpin
-  [-150, 60, 0], [-104, 46, 0], [-72, 30, 0], [-46, 12, 0], [-26, -6, 0], [-28, -34, 0], // under the bridge
+  [-112, -34, 9], [-160, -50, 9], [-200, -52, 8], // long elevated section (crossed twice from below)
+  [-238, -30, 4.5], [-252, 4, 2], [-236, 40, 0.5], [-204, 56, 0], // downhill into the far-west hairpin
+  [-178, 18, 0], [-188, -50, 0], // north, under the elevated section (bridge 3)
+  [-186, -96, 0], [-160, -120, 0], [-124, -112, 0], [-116, -78, 0], // loop round the north
+  [-122, -38, 0], // back south, under the elevated section again (bridge 4)
+  [-126, 6, 0], [-100, 46, 0], [-72, 30, 0], [-46, 12, 0], [-26, -6, 0], [-28, -34, 0], // under bridge 2
 ]
 
 export const circuit = new THREE.CatmullRomCurve3(
@@ -57,7 +60,7 @@ export const CROSSINGS = (() => {
 const road = (pts) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal')
 export const SERVICE_ROADS = [
   // ring road around the west and south
-  road([[-30, -96], [-120, -88], [-205, -82], [-274, -40], [-292, 28], [-258, 94], [-180, 128], [-80, 146], [40, 166], [140, 168]]),
+  road([[-30, -96], [-66, -150], [-150, -180], [-214, -142], [-276, -70], [-294, 28], [-258, 94], [-180, 128], [-80, 146], [40, 166], [140, 168]]),
   // from the ring road to the main car park
   road([[-30, -96], [0, -112], [30, -124]]),
   // east side: car park → round the east end → joins the ring road in the south
@@ -109,17 +112,24 @@ export function inland(x, z) {
 
 // --- Buildings and features (rectangles: x0, x1, z0, z1) ---
 export const PIT = { x0: 10, x1: 140, z0: -86, z1: -74 }
-export const GRANDSTANDS = [
-  { x0: 10, x1: 120, z0: -50, z1: -38, facing: 'north' },
-  { x0: 128, x1: 172, z0: -50, z1: -38, facing: 'north' },
+// long grandstands (your stadium model) beside the track: centre, length, and which way the seats face
+export const STANDS = [
+  { x: 80, z: -35, length: 150, face: 'north' }, // main straight, opposite the pit building
+  { x: -150, z: -148, length: 84, face: 'south' }, // along the top of the north loop
 ]
+const STAND_DEPTH = 26
+export const GRANDSTANDS = STANDS.map((s) => ({
+  x0: s.x - s.length / 2,
+  x1: s.x + s.length / 2,
+  z0: s.z - STAND_DEPTH / 2,
+  z1: s.z + STAND_DEPTH / 2,
+}))
 export const PARKING = { x0: 30, x1: 170, z0: -150, z1: -100 }
 export const PARKING2 = { x0: -160, x1: -100, z0: 92, z1: 118 }
 export const WHEEL = { x: 205, z: -118, r: 18 }
 export const PONDS = [
   { x: 160, z: 4, rx: 17, rz: 11 },
-  { x: -150, z: 6, rx: 15, rz: 10 },
-  { x: -205, z: 4, rx: 9, rz: 7 },
+  { x: -212, z: 6, rx: 9, rz: 7 },
 ]
 
 const inRect = (x, z, r, pad) => x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad

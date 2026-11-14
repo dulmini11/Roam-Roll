@@ -31,6 +31,23 @@
   gap: 12px;
 }
 .gp-top > :last-child { justify-self: end; }
+.gp-top > :first-child { justify-self: start; }
+/* small, quiet buttons in the top bar */
+.gp-home {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s, border-color 0.2s;
+}
+.gp-home:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
+.gp-next { padding: 9px 16px; font-size: 13px; }
 .gp-title { text-align: center; }
 .gp-title .eyebrow { margin-bottom: 6px; }
 .gp-title h1 {
@@ -181,36 +198,6 @@
 .gp-select { white-space: nowrap; }
 .gp-select:disabled { cursor: default; transform: none; color: var(--glow); border-color: var(--glow); }
 
-/* strip of car names */
-.gp-strip {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  max-width: 1180px;
-  margin: 16px auto 0;
-}
-.gp-strip button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--muted);
-  font: 500 12px var(--font-body);
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.gp-strip button i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); opacity: 0.6; }
-.gp-strip button:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); }
-.gp-strip button.on { color: #fff; border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
-.gp-strip button.on i { opacity: 1; box-shadow: 0 0 8px var(--c); }
-.gp-strip button.chosen::after { content: '✓'; color: var(--c); font-weight: 700; }
-
 @media (max-width: 1000px) {
   .gp-info { grid-template-columns: 1fr auto; gap: 18px; }
   .gp-stats { grid-column: 1 / -1; }
@@ -231,6 +218,4 @@
   .gp-arrow.right { right: calc(50% - 64px); }
   .gp-info { grid-template-columns: 1fr; padding: 18px; }
   .gp-specs { justify-content: space-between; }
-  .gp-strip { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; margin: 14px -16px 0; padding: 0 16px; scrollbar-width: none; }
-  .gp-strip button { flex: none; }
 }

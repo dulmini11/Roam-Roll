@@ -12,6 +12,9 @@ const WORLDS = {
   night: lazy(() => import('../night/NightCity')),
 }
 
+// dev-only demo lap (never part of the production build)
+const DemoLap = import.meta.env.DEV ? lazy(() => import('./DemoLap')) : null
+
 // keeps the camera (and what it looks at) inside the location's bounds, above the ground
 function CameraBounds({ bounds }) {
   const controls = useThree((s) => s.controls)
@@ -31,21 +34,39 @@ function CameraBounds({ bounds }) {
 }
 
 // full-screen loading card until the location's models have arrived, then fades away
-function LoadingScreen({ name }) {
+function LoadingScreen({ name, world }) {
   const { active, progress } = useProgress()
   const [done, setDone] = useState(false)
   const [started, setStarted] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    if (!leaving) return
+    const t = setTimeout(() => setDone(true), 450) // fade out, then remove
+    return () => clearTimeout(t)
+  }, [leaving])
   useEffect(() => {
     if (active) setStarted(true)
     if (started && !active) {
-      const t = setTimeout(() => setDone(true), 400) // let the first frame draw behind it
+      // models arrive in waves: only finish once nothing has loaded for a moment
+      const t = setTimeout(() => setLeaving(true), 1500)
       return () => clearTimeout(t)
     }
   }, [active, started])
   if (done) return null
-  const pct = Math.round(started ? progress : 0)
+  const pct = leaving ? 100 : Math.round(started ? progress : 0)
   return (
-    <div className={`game-loading${started && !active ? ' is-done' : ''}`}>
+    <div className={`game-loading${leaving ? ' is-done' : ''}`}>
+      {/* a short clip of a car lapping this location plays behind the progress; its still shows at once */}
+      <video
+        className="game-loading-video"
+        src={`/clips/${world}.webm`}
+        poster={`/thumbs/${world}.jpg`}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+      />
       <p>Loading</p>
       <b>{name}</b>
       <div className="game-loading-bar">
@@ -70,6 +91,8 @@ export default function Game({ locationId }) {
   }
 
   const view = location.view
+  // dev only: ?demo drives a car round the track with a chase camera (for filming the loading clips)
+  const demo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
 
   return (
     <div className="game-screen" style={{ background: view.sky }}>
@@ -84,17 +107,18 @@ export default function Game({ locationId }) {
       >
         <Suspense fallback={null}>
           <World />
+          {demo && <DemoLap world={location.world} />}
         </Suspense>
 
-        <OrbitControls
+        {!demo && <OrbitControls
           makeDefault
           target={view.target ?? [0, 0, 0]}
           maxPolarAngle={Math.PI / 2.15}
           minDistance={15}
           maxDistance={view.maxDistance}
           enableDamping
-        />
-        <CameraBounds bounds={view.bounds} />
+        />}
+        {!demo && <CameraBounds bounds={view.bounds} />}
       </Canvas>
 
       <div className="game-top">
@@ -105,7 +129,7 @@ export default function Game({ locationId }) {
         </div>
       </div>
       <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
-      <LoadingScreen key={location.id} name={location.name} />
+      <LoadingScreen key={location.id} name={location.name} world={location.world} />
     </div>
   )
 }

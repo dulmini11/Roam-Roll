@@ -427,6 +427,7 @@
 .loc-card.locked { cursor: default; }
 .loc-card.locked .loc-art { filter: grayscale(0.85) brightness(0.55); }
 .loc-art { display: block; width: 100%; aspect-ratio: 5 / 3; height: auto; }
+.loc-photo { object-fit: cover; background: #1a1424; }
 .loc-body { padding: 18px 18px 22px; }
 .loc-num { font-family: var(--font-display); font-size: 12px; color: var(--red); }
 .loc-body h3 { font-family: var(--font-display); font-weight: 600; font-size: 18px; margin: 6px 0 8px; }

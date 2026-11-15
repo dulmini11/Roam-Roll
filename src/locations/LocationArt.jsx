@@ -1,5 +1,8 @@
-// Small illustrated thumbnails for each location (SVG, no image files needed)
+// Real in-game renders for the open locations; illustrated SVGs for the ones still to come
+const PHOTOS = { village: '/thumbs/village.jpg', island: '/thumbs/island.jpg', town: '/thumbs/town.jpg', night: '/thumbs/night.jpg' }
+
 export default function LocationArt({ kind }) {
+  if (PHOTOS[kind]) return <img className={`loc-art loc-photo art-${kind}`} src={PHOTOS[kind]} alt="" loading="lazy" decoding="async" />
   return (
     <svg className={`loc-art art-${kind}`} viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       {kind === 'village' && (

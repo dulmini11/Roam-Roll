@@ -82,8 +82,9 @@ export function lots(seed = 6) {
         const dx = distanceToTrack(x + ox * 20, z)
         const dz = distanceToTrack(x, z + oz * 20)
         const face = dx < dz ? (-ox * Math.PI) / 2 : oz > 0 ? Math.PI : 0
-        if (kind === 'office' && near < 50 && Math.min(dx, dz) > near) kind = set() // by the track, never show its blank back
-        out.push({ kind, x, z, face, size: half / 2 - 1.5, rot: Math.floor(rand() * 4) * (Math.PI / 2), r: rand(), near })
+        const facesTrack = Math.min(dx, dz) < near
+        if (kind === 'office' && near < 50 && !facesTrack) kind = set() // by the track, never show its blank back
+        out.push({ kind, x, z, face, facesTrack, size: half / 2 - 1.5, rot: Math.floor(rand() * 4) * (Math.PI / 2), r: rand(), near })
       }
     }
   // heavy models are capped (each copy is 40-50k triangles); extra ones become light towers or offices
@@ -93,6 +94,14 @@ export function lots(seed = 6) {
     const k = l.kind.split(':')[0]
     if (caps[k] !== undefined && (used[k] = (used[k] ?? 0) + 1) > caps[k]) l.kind = 'tower'
   }
+  // six big wall-mural buildings right by the track, front facing it, spread around the circuit
+  const murals = []
+  for (const l of out) {
+    if (murals.length >= MURAL_ADS.length || l.near > 40 || !l.facesTrack) continue
+    if (murals.some((m) => Math.hypot(m.x - l.x, m.z - l.z) < 220)) continue
+    l.kind = `mural:${MURAL_ADS[murals.length]}`
+    murals.push(l)
+  }
   // spare lots: every other tower becomes an office (light model), so the skyline isn't one repeated tower
   let flip = 0
   for (const l of out)
@@ -100,27 +109,33 @@ export function lots(seed = 6) {
   return out
 }
 
-// neon signs on building fronts facing the track
-export function neonSigns(seed = 2) {
-  const rand = seededRandom(seed)
-  const colors = ['#ff2e88', '#00e5ff', '#a855f7', '#ffb703', '#22ff88', '#ff4d4d']
-  const out = []
-  const pts = track.getSpacedPoints(160)
-  for (const p of pts) {
-    if (rand() < 0.45) continue
-    const t = track.getTangentAt(pts.indexOf(p) / pts.length)
-    const len = Math.hypot(t.x, t.z)
-    const side = rand() < 0.5 ? 1 : -1
-    const off = (ROAD_WIDTH / 2 + 5.4) * side // just in front of the building faces
-    out.push({
-      x: p.x - (t.z / len) * off,
-      z: p.z + (t.x / len) * off,
-      y: 7 + rand() * 9,
-      w: 3 + rand() * 3.5,
-      h: 0.7 + rand() * 0.9,
-      rot: Math.atan2(t.x, t.z) + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
-      color: colors[Math.floor(rand() * colors.length)],
-    })
+export const MURAL_ADS = ['beauty', 'mix', 'beauty', 'burger', 'beauty', 'popsicle']
+
+// Billboards: the ads, each three times, all on one side of the track (the left), on straights between the lamps
+export const ADS = ['popsicle', 'tea', 'code', 'mix', 'react', 'burger', 'drink']
+export function billboardSpots(s) {
+  const straight = (i) => {
+    for (let k = -10; k <= 10; k++) if (Math.abs(s.curv[(i + k + s.n) % s.n]) > 0.004) return false
+    return true
   }
-  return out
+  // halfway between two lamps, on a straight
+  const free = []
+  for (let i = 5; i < s.n; i += 10) if (straight(i)) free.push(i)
+  const count = ADS.length * 3
+  const gap = (a, b) => Math.min(Math.abs(a - b), s.n - Math.abs(a - b))
+  const chosen = []
+  for (let k = 0; k < count; k++) {
+    const want = (k * s.n) / count
+    const pick = free
+      .filter((i) => chosen.every((c) => gap(c, i) >= 18))
+      .sort((a, b) => gap(a, want) - gap(b, want))[0]
+    if (pick !== undefined) chosen.push(pick)
+  }
+  chosen.sort((a, b) => a - b)
+  return chosen.map((i, k) => {
+    const p = s.pts[i]
+    const sd = s.sides[i]
+    const off = 10.4
+    return { ad: ADS[k % ADS.length], i, x: p.x + sd.x * off, z: p.z + sd.y * off, rot: Math.atan2(-sd.x, -sd.y) }
+  })
 }

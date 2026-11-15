@@ -67,6 +67,7 @@ export default function Buildings() {
     const out = new Map()
     for (const l of lots()) {
       const [kind, child] = l.kind.split(':')
+      if (kind === 'mural') continue // drawn by Murals
       const size = l.size * 2 * 0.92
       const key = l.kind
       if (!out.has(key)) out.set(key, { kind, child, items: [] })

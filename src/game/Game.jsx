@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { OrbitControls, useProgress } from '@react-three/drei'
 import { LOCATIONS } from '../locations/locations'
 import './game.css'
 
@@ -28,6 +28,32 @@ function CameraBounds({ bounds }) {
     camera.position.y = Math.max(bounds.minY ?? 2, camera.position.y)
   })
   return null
+}
+
+// full-screen loading card until the location's models have arrived, then fades away
+function LoadingScreen({ name }) {
+  const { active, progress } = useProgress()
+  const [done, setDone] = useState(false)
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    if (active) setStarted(true)
+    if (started && !active) {
+      const t = setTimeout(() => setDone(true), 400) // let the first frame draw behind it
+      return () => clearTimeout(t)
+    }
+  }, [active, started])
+  if (done) return null
+  const pct = Math.round(started ? progress : 0)
+  return (
+    <div className={`game-loading${started && !active ? ' is-done' : ''}`}>
+      <p>Loading</p>
+      <b>{name}</b>
+      <div className="game-loading-bar">
+        <i style={{ width: `${pct}%` }} />
+      </div>
+      <span>{pct}%</span>
+    </div>
+  )
 }
 
 export default function Game({ locationId }) {
@@ -79,6 +105,7 @@ export default function Game({ locationId }) {
         </div>
       </div>
       <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
+      <LoadingScreen key={location.id} name={location.name} />
     </div>
   )
 }

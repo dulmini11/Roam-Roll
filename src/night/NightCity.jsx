@@ -4,7 +4,11 @@ import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import StaticShadows from '../shared/StaticShadows'
 import NightTrack from './NightTrack'
 import Buildings from './Buildings'
-import { CITY, BLOCK, STREET, neonSigns } from './layout'
+import Billboards from './Billboards'
+import Murals from './Murals'
+import LedPillars from './LedPillars'
+import NeonModels from './NeonModels'
+import { CITY, BLOCK, STREET } from './layout'
 
 const SKY = '#060a17'
 
@@ -59,17 +63,6 @@ function Streets() {
   )
 }
 
-// glowing neon signs on the buildings beside the track
-function NeonSigns() {
-  const signs = useMemo(neonSigns, [])
-  return signs.map((s, i) => (
-    <mesh key={i} position={[s.x, s.y, s.z]} rotation-y={s.rot}>
-      <planeGeometry args={[s.w, s.h]} />
-      <meshStandardMaterial color={s.color} emissive={s.color} emissiveIntensity={1.6} toneMapped={false} side={THREE.DoubleSide} />
-    </mesh>
-  ))
-}
-
 // Location 04: night street circuit through a city — your building models, glowing at night
 export default function NightCity() {
   return (
@@ -100,7 +93,16 @@ export default function NightCity() {
       </mesh>
       <Streets />
       <NightTrack />
-      <NeonSigns />
+      <Suspense fallback={null}>
+        <Billboards />
+      </Suspense>
+      <Suspense fallback={null}>
+        <NeonModels />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Murals />
+        <LedPillars />
+      </Suspense>
       <Suspense fallback={null}>
         <Buildings />
       </Suspense>

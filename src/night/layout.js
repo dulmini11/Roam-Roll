@@ -73,22 +73,30 @@ export function lots(seed = 6) {
         const far = Math.min(1, Math.hypot(x / CITY.x1, z / CITY.z1))
         let kind
         const r = rand()
-        if (near < 50) kind = r < 0.8 ? `set:${SET_NAMES[Math.floor(rand() * SET_NAMES.length)]}` : 'london'
-        else if (far > 0.55) kind = r < 0.55 ? 'tower' : r < 0.75 ? 'tokyo' : r < 0.9 ? 'block' : 'london'
-        else kind = r < 0.45 ? `set:${SET_NAMES[Math.floor(rand() * SET_NAMES.length)]}` : r < 0.7 ? 'tower' : r < 0.85 ? 'london' : 'block'
-        out.push({ kind, x, z, size: half / 2 - 1.5, rot: Math.floor(rand() * 4) * (Math.PI / 2), r: rand(), near })
+        const set = () => `set:${SET_NAMES[Math.floor(rand() * SET_NAMES.length)]}`
+        // a mix of every model, so no two streets look alike
+        if (near < 50) kind = r < 0.5 ? set() : r < 0.8 ? 'office' : 'london'
+        else if (far > 0.55) kind = r < 0.3 ? 'tower' : r < 0.5 ? 'tokyo' : r < 0.75 ? 'office' : r < 0.9 ? 'block' : 'london'
+        else kind = r < 0.3 ? set() : r < 0.55 ? 'office' : r < 0.72 ? 'tower' : r < 0.86 ? 'london' : 'block'
+        // office fronts face whichever of the lot's two streets is closer to the track
+        const dx = distanceToTrack(x + ox * 20, z)
+        const dz = distanceToTrack(x, z + oz * 20)
+        const face = dx < dz ? (-ox * Math.PI) / 2 : oz > 0 ? Math.PI : 0
+        if (kind === 'office' && near < 50 && Math.min(dx, dz) > near) kind = set() // by the track, never show its blank back
+        out.push({ kind, x, z, face, size: half / 2 - 1.5, rot: Math.floor(rand() * 4) * (Math.PI / 2), r: rand(), near })
       }
     }
-  // heavy models are capped (each copy is 40-50k triangles); extra ones become light glowing towers
-  const caps = { london: 8, block: 12, tokyo: 30 }
+  // heavy models are capped (each copy is 40-50k triangles); extra ones become light towers or offices
+  const caps = { london: 8, block: 12, tokyo: 30, office: 160 }
   const used = {}
   for (const l of out) {
     const k = l.kind.split(':')[0]
     if (caps[k] !== undefined && (used[k] = (used[k] ?? 0) + 1) > caps[k]) l.kind = 'tower'
   }
-  // two landmark office towers (very detailed model) a little back from the track
-  const landmarks = out.filter((l) => l.kind === 'tower' && l.near > 60 && l.near < 140)
-  for (const l of [landmarks[3], landmarks[Math.floor(landmarks.length / 2)]]) if (l) l.kind = 'office'
+  // spare lots: every other tower becomes an office (light model), so the skyline isn't one repeated tower
+  let flip = 0
+  for (const l of out)
+    if (l.kind === 'tower' && flip++ % 2 && (used.office = (used.office ?? 0) + 1) <= caps.office) l.kind = 'office'
   return out
 }
 

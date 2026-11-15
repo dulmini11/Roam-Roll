@@ -18,7 +18,7 @@ export default function Props() {
 }
 
 export function Rocks({ items: given }) {
-  const items = useMemo(() => given ?? scatter(70, 11, { roadGap: 7 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
+  const items = useMemo(() => given ?? scatter(70, 11, { roadGap: 10 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
   const geo = useMemo(() => new THREE.DodecahedronGeometry(1, 0), [])
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#a7a1ae', flatShading: true }), [])
   const place = useMemo(
@@ -34,7 +34,7 @@ export function Rocks({ items: given }) {
 }
 
 export function Bushes({ items: given }) {
-  const items = useMemo(() => given ?? scatter(140, 23, { roadGap: 6 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
+  const items = useMemo(() => given ?? scatter(140, 23, { roadGap: 10 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
   const geo = useMemo(() => new THREE.IcosahedronGeometry(0.9, 0), [])
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5fae4f', flatShading: true }), [])
   const place = useMemo(
@@ -50,7 +50,7 @@ export function Bushes({ items: given }) {
 }
 
 export function Flowers({ items: given }) {
-  const items = useMemo(() => given ?? scatter(400, 31, { roadGap: 6, lakeGap: 1 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
+  const items = useMemo(() => given ?? scatter(400, 31, { roadGap: 8, lakeGap: 1 }).filter((t) => !nearBuilding(t.x, t.z)), [given])
   const colors = ['#ff8fab', '#ffd166', '#ffffff', '#c39bff']
   const groups = useMemo(() => colors.map((_, k) => items.filter((_, i) => i % colors.length === k)), [items])
   const geo = useMemo(() => new THREE.IcosahedronGeometry(0.22, 0), [])

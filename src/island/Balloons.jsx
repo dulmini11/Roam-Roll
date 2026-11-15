@@ -5,10 +5,8 @@ import * as THREE from 'three'
 import { bakeParts, meshesUnder, normalizeParts } from '../shared/kit'
 import { seededRandom } from '../world/track'
 
-const URL_A = '/models/island/balloon_a.glb' // light balloon (its logo texture is replaced)
-const URL_B = '/models/island/balloon_b.glb' // detailed balloon (only the visible parts are used)
+const URL_A = '/models/island/balloon_a.glb' // light balloon, under 1 MB (its logo texture is replaced)
 useGLTF.preload(URL_A)
-useGLTF.preload(URL_B)
 
 // colour schemes for the light balloon: base, three step shades, band
 const PALETTES = [
@@ -19,10 +17,10 @@ const PALETTES = [
   ['#14213d', '#fca311', '#ffd166', '#ffe8b0', '#ffffff'],
   ['#e63946', '#457b9d', '#a8dadc', '#f1faee', '#ffffff'],
   ['#212121', '#ffc300', '#ffd60a', '#fff3b0', '#ffffff'],
+  ['#0d3b66', '#ee964b', '#f4d35e', '#faf0ca', '#ffffff'],
+  ['#7b2cbf', '#e0aaff', '#ffd6ff', '#ffffff', '#fdf0ff'],
+  ['#006d77', '#83c5be', '#edf6f9', '#ffddd2', '#ffffff'],
 ]
-// tints for the detailed balloon's colourful envelope (multiplies its colours)
-const TINTS = ['#ffffff', '#ffd1e6', '#c9e6ff']
-
 /**
  * Envelope texture in the same layout as the model's original one —
  * stepped diamond bands around a plain light stripe — but with no logo text.
@@ -57,26 +55,16 @@ function envelopeTexture([base, a, b, c, band]) {
 
 function useBalloonKinds() {
   const a = useGLTF(URL_A).scene
-  const b = useGLTF(URL_B).scene
   return useMemo(() => {
-    // light balloon: one set of parts per colour scheme, envelope gets the new texture
-    const baseA = normalizeParts(bakeParts(meshesUnder(a), a), { height: 1 })
-    const kindsA = PALETTES.map((pal) => {
+    // one set of parts per colour scheme; the envelope gets the new (text-free) texture
+    const base = normalizeParts(bakeParts(meshesUnder(a), a), { height: 1 })
+    return PALETTES.map((pal) => {
       const tex = envelopeTexture(pal)
-      return baseA.map((p) =>
+      return base.map((p) =>
         p.material.name === 'Material' ? { geometry: p.geometry, material: Object.assign(p.material.clone(), { map: tex }) } : p
       )
     })
-
-    // detailed balloon: keep only envelope, apron, basket and ropes (~38k of 580k triangles)
-    const keep = new Set(['Shell', 'Apron', 'Basket', 'Basket_bottom', 'Rope'])
-    const meshes = meshesUnder(b).filter((m) => keep.has([m.material].flat()[0]?.name))
-    const baseB = normalizeParts(bakeParts(meshes, b), { height: 1 })
-    const kindsB = TINTS.map((tint) =>
-      baseB.map((p) => (p.material.name === 'Shell' ? { geometry: p.geometry, material: Object.assign(p.material.clone(), { color: new THREE.Color(tint) }) } : p))
-    )
-    return [...kindsA, ...kindsB]
-  }, [a, b])
+  }, [a])
 }
 
 /** 20 balloons around the island: mixed sizes, colours and heights, gently bobbing */
@@ -86,7 +74,7 @@ const LAYOUT = (() => {
     const angle = (i / 20) * Math.PI * 2 + rand() * 0.25
     const r = 130 + rand() * 360
     return {
-      kind: i < 13 ? i % PALETTES.length : PALETTES.length + (i % TINTS.length),
+      kind: i % PALETTES.length,
       x: Math.cos(angle) * r * 1.15,
       z: Math.sin(angle) * r * 0.85,
       y: 45 + rand() * 110,

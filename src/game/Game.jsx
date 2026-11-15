@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { LOCATIONS } from '../locations/locations'
 import './game.css'
@@ -8,6 +8,26 @@ import './game.css'
 const WORLDS = {
   village: lazy(() => import('../world/Village')),
   island: lazy(() => import('../island/Island')),
+  town: lazy(() => import('../town/Town')),
+  night: lazy(() => import('../night/NightCity')),
+}
+
+// keeps the camera (and what it looks at) inside the location's bounds, above the ground
+function CameraBounds({ bounds }) {
+  const controls = useThree((s) => s.controls)
+  const camera = useThree((s) => s.camera)
+  useFrame(() => {
+    if (!bounds || !controls) return
+    const t = controls.target
+    t.x = Math.min(bounds.x1, Math.max(bounds.x0, t.x))
+    t.z = Math.min(bounds.z1, Math.max(bounds.z0, t.z))
+    t.y = Math.min(40, Math.max(0, t.y))
+    const m = bounds.margin ?? 0
+    camera.position.x = Math.min(bounds.x1 + m, Math.max(bounds.x0 - m, camera.position.x))
+    camera.position.z = Math.min(bounds.z1 + m, Math.max(bounds.z0 - m, camera.position.z))
+    camera.position.y = Math.max(bounds.minY ?? 2, camera.position.y)
+  })
+  return null
 }
 
 export default function Game({ locationId }) {
@@ -42,12 +62,13 @@ export default function Game({ locationId }) {
 
         <OrbitControls
           makeDefault
-          target={[0, 0, 0]}
+          target={view.target ?? [0, 0, 0]}
           maxPolarAngle={Math.PI / 2.15}
           minDistance={15}
           maxDistance={view.maxDistance}
           enableDamping
         />
+        <CameraBounds bounds={view.bounds} />
       </Canvas>
 
       <div className="game-top">

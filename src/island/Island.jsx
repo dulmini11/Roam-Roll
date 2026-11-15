@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react'
-import { useThree } from '@react-three/fiber'
+import { Suspense, useMemo } from 'react'
+import StaticShadows from '../shared/StaticShadows'
 import Land from './Land'
 import Circuit from './Circuit'
 import Structures from './Structures'
@@ -10,21 +10,6 @@ import { Bushes, Rocks, Flowers } from '../world/Props'
 import { GlbTrees, GlbClouds } from './GlbNature'
 
 const SKY = '#8fd3f5'
-
-// The island doesn't move, so draw the sun's shadows once instead of every frame (big speed-up)
-function StaticShadows() {
-  const gl = useThree((s) => s.gl)
-  useEffect(() => {
-    gl.shadowMap.autoUpdate = false
-    gl.shadowMap.needsUpdate = true
-    const again = setTimeout(() => (gl.shadowMap.needsUpdate = true), 500)
-    return () => {
-      clearTimeout(again)
-      gl.shadowMap.autoUpdate = true
-    }
-  }, [gl])
-  return null
-}
 
 // Location 02: a winding race circuit on a forested island in the sea
 export default function Island() {
@@ -67,14 +52,20 @@ export default function Island() {
       <Circuit />
       <Structures />
 
-      <GlbTrees spots={nature.trees} />
+      <Suspense fallback={null}>
+        <GlbTrees spots={nature.trees} />
+      </Suspense>
       <Bushes items={nature.bushes} />
       <Rocks items={nature.rocks} />
       <Flowers items={nature.flowers} />
       <Grass />
 
-      <GlbClouds />
-      <Balloons />
+      <Suspense fallback={null}>
+        <GlbClouds />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Balloons />
+      </Suspense>
     </>
   )
 }

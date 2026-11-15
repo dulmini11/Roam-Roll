@@ -75,7 +75,7 @@ function useGrassMaterial(base, tip) {
  * size: square area (metres, centred on 0,0) · spacing: metres between clumps (smaller = denser)
  * isClear(x, z): false where grass shouldn't grow (road, water, buildings)
  */
-export default function GrassCarpet({ size = 240, spacing = 0.7, tile = 30, isClear, base = '#4f8f36', tip = '#bfe27a' }) {
+export default function GrassCarpet({ size = 240, spacing = 0.7, tile = 30, isClear, spots, scale = 1, base = '#4f8f36', tip = '#bfe27a' }) {
   const geometry = useMemo(() => clumpGeometry(seededRandom(7)), [])
   const material = useGrassMaterial(base, tip)
 
@@ -84,6 +84,18 @@ export default function GrassCarpet({ size = 240, spacing = 0.7, tile = 30, isCl
     const half = size / 2
     const map = new Map()
     const tint = new THREE.Color()
+    const add = (px, pz) => {
+      const key = `${Math.floor(px / tile)},${Math.floor(pz / tile)}`
+      if (!map.has(key)) map.set(key, [])
+      const v = 0.85 + rand() * 0.3
+      tint.setRGB(v * (0.95 + rand() * 0.1), v, v * (0.9 + rand() * 0.1))
+      map.get(key).push({ x: px, z: pz, rot: rand() * Math.PI * 2, s: scale * (0.8 + rand() * 0.5), c: tint.clone() })
+    }
+    // `spots` mode: tufts at given places (big maps); otherwise a full carpet on a grid
+    if (spots) {
+      for (const t of spots) add(t.x, t.z)
+      return [...map.values()]
+    }
     for (let x = -half; x < half; x += spacing)
       for (let z = -half; z < half; z += spacing) {
         const px = x + (rand() - 0.5) * spacing
@@ -97,7 +109,7 @@ export default function GrassCarpet({ size = 240, spacing = 0.7, tile = 30, isCl
         map.get(key).push({ x: px, z: pz, rot: rand() * Math.PI * 2, s: 0.8 + rand() * 0.5, c: tint.clone() })
       }
     return [...map.values()]
-  }, [size, spacing, tile, isClear])
+  }, [size, spacing, tile, isClear, spots, scale])
 
   return tiles.map((items, i) => <Tile key={i} geometry={geometry} material={material} items={items} />)
 }
@@ -109,7 +121,7 @@ function Tile({ geometry, material, items }) {
     items.forEach((it, i) => {
       d.position.set(it.x, 0.02, it.z)
       d.rotation.set(0, it.rot, 0)
-      d.scale.set(1, it.s, 1)
+      d.scale.set(it.s > 1 ? it.s : 1, it.s, it.s > 1 ? it.s : 1)
       d.updateMatrix()
       ref.current.setMatrixAt(i, d.matrix)
       ref.current.setColorAt(i, it.c)

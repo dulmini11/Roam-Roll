@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Ground from './Ground'
 import Road from './Road'
 import Trees from './Trees'
@@ -7,6 +8,7 @@ import { GlbClouds } from '../shared/Clouds3D'
 import VillageHouses from './VillageHouses'
 import GrassCarpet from '../shared/GrassCarpet'
 import { grassClear } from './villageLayout'
+import { WORLD_SIZE } from './track'
 
 // The whole environment. The car will be added alongside this later.
 export default function World() {
@@ -17,11 +19,16 @@ export default function World() {
       <Lake />
       <Trees />
       <Props />
-      <VillageHouses />
+      {/* models stream in on their own, so the village shows right away */}
+      <Suspense fallback={null}>
+        <VillageHouses />
+      </Suspense>
       {/* short grass covering all the open ground */}
-      <GrassCarpet size={240} spacing={0.65} isClear={grassClear} />
+      <GrassCarpet size={WORLD_SIZE} spacing={0.65} isClear={grassClear} />
       {/* the same white puff clouds as Island Circuit */}
-      <GlbClouds count={14} radius={115} height={42} />
+      <Suspense fallback={null}>
+        <GlbClouds count={14} radius={125} height={55} />
+      </Suspense>
     </group>
   )
 }

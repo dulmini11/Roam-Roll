@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { seededRandom } from '../world/track'
@@ -221,10 +221,15 @@ export default function Structures() {
   return (
     <group>
       <PitBuilding />
-      <Stands />
-      <CarPark lot={PARKING} rows={4} seed={17} />
-      <CarPark lot={PARKING2} rows={2} seed={23} fill={0.5} />
-      <SportCars />
+      {/* models stream in on their own, so the island shows right away */}
+      <Suspense fallback={null}>
+        <Stands />
+      </Suspense>
+      <Suspense fallback={null}>
+        <CarPark lot={PARKING} rows={4} seed={17} />
+        <CarPark lot={PARKING2} rows={2} seed={23} fill={0.5} />
+        <SportCars />
+      </Suspense>
       <FerrisWheel />
       <Towers />
     </group>

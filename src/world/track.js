@@ -1,28 +1,27 @@
 import * as THREE from 'three'
 
 // World size (ground is WORLD_SIZE x WORLD_SIZE, centred on origin)
-export const WORLD_SIZE = 240
+export const WORLD_SIZE = 196 // compact village: less empty space
 export const ROAD_WIDTH = 9
 
-// Closed loop road the car will drive on later.
+// the road layout below is drawn for a bigger map and scaled down to fit the compact village
+const ROAD_SCALE = 0.8
+
+// Closed loop road the car will drive on later: a long, winding lap around the whole village
+// (S-bends in the south, a wiggle along the east, a hairpin and sweepers in the north, a chicane in the west).
 const points = [
-  [0, 0, 60],
-  [45, 0, 55],
-  [70, 0, 25],
-  [62, 0, -20],
-  [30, 0, -35],
-  [15, 0, -65],
-  [-25, 0, -70],
-  [-60, 0, -45],
-  [-55, 0, -5],
-  [-75, 0, 30],
-  [-45, 0, 60],
-].map(([x, y, z]) => new THREE.Vector3(x, y, z))
+  [0, 0, 62], [30, 0, 82], [60, 0, 72], [76, 0, 46], // south S-bend
+  [96, 0, 20], [84, 0, -8], [100, 0, -40], // east wiggle
+  [82, 0, -76], [52, 0, -92], [30, 0, -62], // north-east hairpin
+  [4, 0, -50], [-20, 0, -86], [-56, 0, -96], [-88, 0, -70], // northern sweepers
+  [-70, 0, -40], [-98, 0, -14], // west chicane
+  [-100, 0, 26], [-74, 0, 50], [-92, 0, 80], [-56, 0, 96], [-26, 0, 76], // south-west curves
+].map(([x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(ROAD_SCALE))
 
 export const roadCurve = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.5)
 
 // Pre-sampled points used for distance checks when scattering objects
-const samples = roadCurve.getSpacedPoints(400)
+const samples = roadCurve.getSpacedPoints(800)
 
 export function distanceToRoad(x, z) {
   let min = Infinity
@@ -34,7 +33,7 @@ export function distanceToRoad(x, z) {
 }
 
 // Lake location (kept clear of trees)
-export const LAKE = { x: 5, z: 5, radius: 22 }
+export const LAKE = { x: 4, z: 4, radius: 18 }
 
 // Deterministic random so the world looks the same every reload
 export function seededRandom(seed = 1) {

@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import Instanced from './Instanced'
-import { scatter, seededRandom } from './track'
+import { scatter, seededRandom, distanceToRoad, ROAD_WIDTH } from './track'
 import { nearBuilding } from './villageLayout'
 
 // Leaf colour palettes: [main, highlight]
@@ -23,7 +23,7 @@ const SHADE = new THREE.Color('#4a1838') // purple-ish shadow colour inside the 
 // CLUSTER_DENSITY: clumps per crown (scaled by crown size). LEAVES_PER_CLUSTER: leaves in each clump.
 // CLUSTER_RADIUS: how tightly a clump is packed. LEAF_SIZE: size of one leaf.
 const CLUSTER_DENSITY = 26
-const LEAVES_PER_CLUSTER = 28
+const LEAVES_PER_CLUSTER = 26
 const CLUSTER_RADIUS = 0.27
 const LEAF_SIZE = 0.18
 
@@ -81,7 +81,10 @@ function makeCoreTexture() {
 }
 
 // Builds every tree: trunk + branches (cylinders) and a cloud of leaf cards per crown blob
-function buildForest(spots) {
+// keepClear(x, z): false where fallen leaves shouldn't land (roads)
+const villageClear = (x, z) => distanceToRoad(x, z) >= ROAD_WIDTH / 2 + 3
+
+function buildForest(spots, keepClear = villageClear) {
   const rand = seededRandom(1234)
   const leaves = [] // { m: Matrix4, c: Color }
   const wood = [] // Matrix4
@@ -196,11 +199,16 @@ function buildForest(spots) {
     for (let i = 0; i < 14; i++) {
       const a = rand() * Math.PI * 2
       const d = rand() * 4.5 * size
+      const fx = spot.x + Math.cos(a) * d
+      const fz = spot.z + Math.sin(a) * d
+      const fs = 0.25 + rand() * 0.2
+      const frot = rand() * Math.PI * 2
+      if (!keepClear(fx, fz)) continue // keep the road clear
       fallen.push({
-        x: spot.x + Math.cos(a) * d,
-        z: spot.z + Math.sin(a) * d,
-        rot: rand() * Math.PI * 2,
-        s: 0.25 + rand() * 0.2,
+        x: fx,
+        z: fz,
+        rot: frot,
+        s: fs,
         c: cMain.clone().lerp(SHADE, rand() * 0.4),
       })
     }
@@ -248,14 +256,14 @@ function useWindMaterial(texture) {
   return material
 }
 
-export function LeafyTrees({ spots }) {
+export function LeafyTrees({ spots, keepClear = villageClear }) {
   const leafRef = useRef()
   const woodRef = useRef()
   const fallenRef = useRef()
   const coreRef = useRef()
 
   const texture = useMemo(makeLeafTexture, [])
-  const forest = useMemo(() => buildForest(spots), [spots])
+  const forest = useMemo(() => buildForest(spots, keepClear), [spots, keepClear])
   const leafMat = useWindMaterial(texture)
 
   const leafGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), [])
@@ -349,10 +357,18 @@ export function Pines({ spots }) {
 
 export default function Trees() {
   const { leafy, pine } = useMemo(() => {
-    const all = scatter(200, 7, { roadGap: 10 }).filter((t) => !nearBuilding(t.x, t.z, 11))
+    // roadGap 11: crowns and trunks stay off the road
+    const all = scatter(250, 7, { roadGap: 11 }).filter((t) => !nearBuilding(t.x, t.z, 10))
     return {
       // about 2 in 3 trees green (palettes 4-7), the rest autumn colours (0-3)
-      leafy: all.filter((t) => t.r < 0.8).map((t) => ({ ...t, r: t.r / 0.8, p: t.s < 0.66 ? 4 + (Math.floor(t.r * 40) % 4) : Math.floor(t.r * 40) % 4 })),
+      leafy: [
+        ...all.filter((t) => t.r < 0.8).map((t) => ({ ...t, r: t.r / 0.8, p: t.s < 0.66 ? 4 + (Math.floor(t.r * 40) % 4) : Math.floor(t.r * 40) % 4 })),
+        // 30 extra green trees (palettes 4-7), kept clear of the road, lake, houses and other trees
+        ...scatter(500, 101, { roadGap: 11 })
+          .filter((t) => !nearBuilding(t.x, t.z, 11) && all.every((o) => Math.hypot(o.x - t.x, o.z - t.z) > 7))
+          .slice(0, 40)
+          .map((t) => ({ ...t, p: 4 + (Math.floor(t.r * 40) % 4) })),
+      ],
       pine: all.filter((t) => t.r >= 0.8),
     }
   }, [])

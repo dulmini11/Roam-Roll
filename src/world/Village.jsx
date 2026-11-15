@@ -1,21 +1,5 @@
-import { useEffect } from 'react'
-import { useThree } from '@react-three/fiber'
+import StaticShadows from '../shared/StaticShadows'
 import World from './World'
-
-// shadows are drawn once (and again shortly after loading) instead of every frame — a big speed-up
-function StaticShadows() {
-  const gl = useThree((s) => s.gl)
-  useEffect(() => {
-    gl.shadowMap.autoUpdate = false
-    gl.shadowMap.needsUpdate = true
-    const again = setTimeout(() => (gl.shadowMap.needsUpdate = true), 800)
-    return () => {
-      clearTimeout(again)
-      gl.shadowMap.autoUpdate = true
-    }
-  }, [gl])
-  return null
-}
 
 // Location 01: Maple Village — sky, lights and the village world
 export default function Village() {

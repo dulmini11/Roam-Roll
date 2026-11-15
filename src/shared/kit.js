@@ -43,7 +43,8 @@ export function bakeParts(meshes, root, { cutout = false, doubleSide = false, me
   const plain = [] // mergeColors: untextured parts, coloured per vertex and drawn together
   for (const m of meshes) {
     const mat = Array.isArray(m.material) ? m.material[0] : m.material
-    if (mergeColors && !mat.map && !mat.transparent) {
+    const glows = mat.emissive && mat.emissive.getHex() !== 0
+    if (mergeColors && !mat.map && !mat.transparent && !glows) {
       const g = bakeGeometry(m, toRoot)
       const c = mat.color ?? new THREE.Color(1, 1, 1)
       const n = g.attributes.position.count

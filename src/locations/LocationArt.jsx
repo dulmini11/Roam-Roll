@@ -61,6 +61,40 @@ export default function LocationArt({ kind }) {
           <path d="M346 49 L354 49 L352 56 L348 56Z" fill="#8a5a3c" />
         </>
       )}
+      {kind === 'town' && (
+        <>
+          <rect width="400" height="240" fill="#a9d8f0" />
+          {[[0, 70, 46, '#c97b63'], [40, 40, 38, '#9fb4c7'], [74, 90, 40, '#e8d5b7'], [110, 30, 34, '#b8a1c9'], [290, 50, 40, '#d9a066'], [326, 20, 44, '#8fa98f'], [366, 70, 40, '#e3ddd3']].map(([x, y, w, c], i) => (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={240 - y} fill={c} />
+              {Array.from({ length: 6 }, (_, k) => (
+                <rect key={k} x={x + 6 + (k % 2) * (w / 2 - 2)} y={y + 10 + Math.floor(k / 2) * 18} width={w / 2 - 10} height={9} fill={k % 3 ? '#2c3e57' : '#ffe7a3'} />
+              ))}
+            </g>
+          ))}
+          <ellipse cx="200" cy="180" rx="160" ry="56" fill="#6fae45" />
+          <ellipse cx="200" cy="180" rx="130" ry="40" fill="none" stroke="#3f3c47" strokeWidth="11" />
+          <path d="M150 175 C170 160 200 200 230 172 C250 160 240 190 270 182" fill="none" stroke="#3f3c47" strokeWidth="8" />
+          <rect x="140" y="128" width="120" height="12" fill="#3d7bd9" />
+        </>
+      )}
+      {kind === 'night' && (
+        <>
+          <rect width="400" height="240" fill="#060a17" />
+          {[[10, 60, 40], [56, 20, 46], [108, 80, 36], [150, 40, 50], [210, 70, 40], [256, 10, 52], [314, 50, 40], [358, 90, 42]].map(([x, y, w], i) => (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={240 - y} fill="#141a2e" />
+              {Array.from({ length: 10 }, (_, k) => (
+                <rect key={k} x={x + 5 + (k % 3) * (w / 3 - 1)} y={y + 8 + Math.floor(k / 3) * 16} width={w / 3 - 8} height={6} fill={(i + k) % 3 ? '#ffd27a' : '#2a3350'} />
+              ))}
+            </g>
+          ))}
+          <rect x="0" y="190" width="400" height="50" fill="#1c1d24" />
+          <rect x="0" y="206" width="400" height="3" fill="#ff2e88" />
+          <rect x="60" y="150" width="60" height="12" fill="#00e5ff" />
+          <rect x="250" y="130" width="70" height="12" fill="#ff2e88" />
+        </>
+      )}
       {kind === 'city' && (
         <>
           <rect width="400" height="240" fill="#140b26" />

@@ -1,12 +1,12 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { circuit, SERVICE_ROADS, ROAD_WIDTH, PIT, CROSSINGS, BRIDGE_RADIUS, SKIRT_SLOPE } from './layout'
+import { circuit, SERVICE_ROADS, ROAD_WIDTH, PIT, CROSSINGS, BRIDGE_RADIUS, SKIRT_SLOPE, isFree } from './layout'
 
 const N = 1000
 const DECK = 1.3 // bridge deck thickness
 
 // Sample the curve once: points, flat side vectors, signed curvature, bridge flags
-function sampleCurve(curve, n, closed) {
+export function sampleCurve(curve, n, closed, { bridges = true } = {}) {
   const pts = []
   const sides = []
   const flat = []
@@ -31,7 +31,9 @@ function sampleCurve(curve, n, closed) {
     return sum / (2 * W + 1)
   })
   // upper-level road near any crossing is a bridge (no embankment, so the lower road stays open)
-  const bridge = pts.map((p) => CROSSINGS.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < BRIDGE_RADIUS && p.y > c.low + 2))
+  const bridge = bridges
+    ? pts.map((p) => CROSSINGS.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < BRIDGE_RADIUS && p.y > c.low + 2))
+    : pts.map(() => false)
   return { pts, sides, curv, bridge, n }
 }
 
@@ -39,7 +41,7 @@ function sampleCurve(curve, n, closed) {
  * Strip along the samples between two side offsets (to > from).
  * yFrom / yTo give the height of each edge (defaults: road height + lift).
  */
-function strip(s, { from, to, lift = 0, yFrom, yTo, colorAt }) {
+export function strip(s, { from, to, lift = 0, yFrom, yTo, colorAt }) {
   const pos = []
   const col = []
   const edge = (i, off, y) => {
@@ -73,6 +75,24 @@ function wall(s, off, bottom, top, when) {
   for (let i = 0; i < s.n; i++) {
     if (!when(i) || !when(i + 1)) continue
     const P = (j, y) => [s.pts[j].x + s.sides[j].x * off, y, s.pts[j].z + s.sides[j].y * off]
+    const a = P(i, bottom(i)), b = P(i, top(i)), c = P(i + 1, bottom(i + 1)), d = P(i + 1, top(i + 1))
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+// wall like above, but its side offset can change along the track (follows verges and run-offs)
+export function wallVar(s, offAt, bottom, top, when) {
+  const pos = []
+  for (let i = 0; i < s.n; i++) {
+    if (!when(i) || !when(i + 1)) continue
+    const P = (j, y) => {
+      const off = offAt(j)
+      return [s.pts[j].x + s.sides[j].x * off, y, s.pts[j].z + s.sides[j].y * off]
+    }
     const a = P(i, bottom(i)), b = P(i, top(i)), c = P(i + 1, bottom(i + 1)), d = P(i + 1, top(i + 1))
     pos.push(...a, ...b, ...c, ...b, ...d, ...c)
   }
@@ -132,6 +152,53 @@ export default function Circuit() {
       }
     }
 
+    // --- trackside: barriers, tyre walls, floodlight pillars (both sides) ---
+    // no barrier on the pit-lane side of the main straight (cars enter the pits there)
+    const pitSide = (i, side) => {
+      const p = s.pts[i % N]
+      const x = p.x + s.sides[i % N].x * side * 10
+      const z = p.z + s.sides[i % N].y * side * 10
+      return x > PIT.x0 - 10 && x < PIT.x1 + 10 && z < PIT.z1 + 4 && z > PIT.z0 - 6
+    }
+    const barrierOff = (i, side) => side * (verge(i) + runoff(i, side) + 0.6)
+    const barrierWhen = (side) => (i) => !onBridge(i) && !pitSide(i, side)
+    const bBottom = (i) => s.pts[i % N].y - 0.4
+    const bTop = (i) => s.pts[i % N].y + 0.85
+    const bStripeLow = (i) => s.pts[i % N].y + 0.62
+    const bStripeTop = (i) => s.pts[i % N].y + 0.86
+
+    // tyre stacks just in front of the barrier on the outside of corners (3 high, red/white tops)
+    const tyres = []
+    for (let i = 0; i < N; i++) {
+      if (onBridge(i) || raised(i)) continue
+      for (const side of [-1, 1]) {
+        if (runoff(i, side) < 2 || pitSide(i, side)) continue
+        const off = side * (verge(i) + runoff(i, side) + 0.25)
+        const p = s.pts[i]
+        const sd = s.sides[i]
+        const tx = sd.y, tz = -sd.x // along the track
+        for (const along of [-0.42, 0.42]) {
+          const x = p.x + sd.x * off + tx * along
+          const z = p.z + sd.y * off + tz * along
+          for (let h = 0; h < 3; h++) tyres.push({ x, z, y: p.y + 0.12 + h * 0.24, top: h === 2, stripe: Math.floor(i / 2) % 2 })
+        }
+      }
+    }
+
+    // floodlight pillars every ~40 m, alternating sides, behind the barrier, facing the track
+    const lights = []
+    for (let i = 0, k = 0; i < N; i += 24, k++) {
+      if (onBridge(i) || raised(i)) continue
+      const side = k % 2 ? 1 : -1
+      if (pitSide(i, side)) continue
+      const off = side * (verge(i) + runoff(i, side) + 3.5)
+      const p = s.pts[i]
+      const x = p.x + s.sides[i].x * off
+      const z = p.z + s.sides[i].y * off
+      if (!isFree(x, z, { road: 8, pad: 2, coast: 8 })) continue
+      lights.push({ x, z, rot: Math.atan2(-s.sides[i].x * side, -s.sides[i].y * side) })
+    }
+
     const services = SERVICE_ROADS.map((r) => {
       const svc = sampleCurve(r, Math.max(8, Math.ceil(r.getLength() / 3)), false)
       svc.bridge = svc.bridge.map(() => false)
@@ -161,6 +228,12 @@ export default function Circuit() {
       }),
       pillars,
       services,
+      barrierL: wallVar(s, (i) => barrierOff(i, 1), bBottom, bTop, barrierWhen(1)),
+      barrierR: wallVar(s, (i) => barrierOff(i, -1), bBottom, bTop, barrierWhen(-1)),
+      stripeL: wallVar(s, (i) => barrierOff(i, 1) - 0.02, bStripeLow, bStripeTop, barrierWhen(1)),
+      stripeR: wallVar(s, (i) => barrierOff(i, -1) + 0.02, bStripeLow, bStripeTop, barrierWhen(-1)),
+      tyres,
+      lights,
       // flat tangent is (side.y, -side.x); the line's width runs across the road
       start: { x: sp.x, y: sp.y, z: sp.z, angle: Math.atan2(sf.y, -sf.x) },
     }
@@ -240,6 +313,20 @@ export default function Circuit() {
           <meshStandardMaterial color={concrete} side={THREE.DoubleSide} />
         </mesh>
       ))}
+      {/* barriers along both sides, with a red stripe on top */}
+      {['barrierL', 'barrierR'].map((k) => (
+        <mesh key={k} geometry={parts[k]} castShadow receiveShadow>
+          <meshStandardMaterial color="#c3c6cc" metalness={0.3} roughness={0.5} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {['stripeL', 'stripeR'].map((k) => (
+        <mesh key={k} geometry={parts[k]}>
+          <meshStandardMaterial color="#e2453f" side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      <Tyres items={parts.tyres} />
+      <Floodlights items={parts.lights} />
+
       <instancedMesh ref={pillarRef} args={[undefined, undefined, parts.pillars.length]} castShadow>
         <boxGeometry args={[1.6, 1, 1.6]} />
         <meshStandardMaterial color={concrete} />
@@ -262,5 +349,65 @@ export default function Circuit() {
         <meshStandardMaterial map={checker} />
       </mesh>
     </group>
+  )
+}
+
+// stacked tyres: black, with red and white tyres on top
+export function Tyres({ items }) {
+  const ref = useRef()
+  useLayoutEffect(() => {
+    const d = new THREE.Object3D()
+    const c = new THREE.Color()
+    items.forEach((t, i) => {
+      d.position.set(t.x, t.y, t.z)
+      d.updateMatrix()
+      ref.current.setMatrixAt(i, d.matrix)
+      ref.current.setColorAt(i, t.top ? c.set(t.stripe ? '#e2453f' : '#f4f4f4') : c.set('#1f1f22'))
+    })
+    ref.current.instanceMatrix.needsUpdate = true
+    ref.current.instanceColor.needsUpdate = true
+    ref.current.computeBoundingSphere()
+  }, [items])
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} castShadow receiveShadow>
+      <cylinderGeometry args={[0.32, 0.32, 0.23, 10]} />
+      <meshStandardMaterial roughness={0.9} />
+    </instancedMesh>
+  )
+}
+
+// tall floodlight pillars: pole, cross-arm and a bright lamp panel facing the track
+export function Floodlights({ items }) {
+  const pole = useRef()
+  const head = useRef()
+  const lamp = useRef()
+  useLayoutEffect(() => {
+    const d = new THREE.Object3D()
+    items.forEach((l, i) => {
+      d.position.set(l.x, 0, l.z)
+      d.rotation.set(0, l.rot, 0)
+      d.updateMatrix()
+      for (const r of [pole, head, lamp]) r.current.setMatrixAt(i, d.matrix)
+    })
+    for (const r of [pole, head, lamp]) {
+      r.current.instanceMatrix.needsUpdate = true
+      r.current.computeBoundingSphere()
+    }
+  }, [items])
+  const poleGeo = useMemo(() => new THREE.CylinderGeometry(0.18, 0.3, 15, 8).translate(0, 7.5, 0), [])
+  const headGeo = useMemo(() => new THREE.BoxGeometry(3.2, 1.4, 0.5).translate(0, 15.3, 0.3), [])
+  const lampGeo = useMemo(() => new THREE.PlaneGeometry(2.9, 1.1).translate(0, 15.3, 0.56), [])
+  return (
+    <>
+      <instancedMesh ref={pole} args={[poleGeo, undefined, items.length]} castShadow>
+        <meshStandardMaterial color="#9aa0a8" metalness={0.4} roughness={0.5} />
+      </instancedMesh>
+      <instancedMesh ref={head} args={[headGeo, undefined, items.length]} castShadow>
+        <meshStandardMaterial color="#3a3d44" />
+      </instancedMesh>
+      <instancedMesh ref={lamp} args={[lampGeo, undefined, items.length]}>
+        <meshStandardMaterial color="#fffbe6" emissive="#fff3c4" emissiveIntensity={1.6} toneMapped={false} />
+      </instancedMesh>
+    </>
   )
 }

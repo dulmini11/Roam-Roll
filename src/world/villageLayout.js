@@ -29,11 +29,11 @@ function faceRoad(x, z) {
 
 // houses: spread out, clear of the road and lake, away from each other
 export const HOUSE_SPOTS = (() => {
-  const raw = scatter(120, 77, { roadGap: 16, lakeGap: 10, edge: 20 })
+  const raw = scatter(200, 77, { roadGap: 15, lakeGap: 9, edge: 14 })
   const picked = []
   for (const s of raw) {
     if (picked.length >= KINDS.length) break
-    if (picked.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 22)) continue
+    if (picked.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 19)) continue
     picked.push(s)
   }
   return picked.map((s, i) => ({

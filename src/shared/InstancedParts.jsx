@@ -10,7 +10,9 @@ function PartMesh({ part, items, castShadow, receiveShadow }) {
     items.forEach((it, i) => {
       dummy.position.set(it.x, it.y ?? 0, it.z)
       dummy.rotation.set(0, it.rot ?? 0, 0)
-      dummy.scale.setScalar(it.scale ?? 1)
+      // scale: one number, or [x, y, z] to stretch a copy (e.g. taller towers)
+      if (Array.isArray(it.scale)) dummy.scale.set(...it.scale)
+      else dummy.scale.setScalar(it.scale ?? 1)
       dummy.updateMatrix()
       ref.current.setMatrixAt(i, dummy.matrix)
       // optional per-copy tint: a colour, or [r, g, b] multipliers (above 1 brightens)

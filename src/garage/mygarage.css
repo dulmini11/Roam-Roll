@@ -1,4 +1,8 @@
-/* "My Garage": a full-screen workshop view with a details panel; one screen, never scrolls */
+/*
+ * "My Garage": full-screen warehouse view with a HUD-style overlay; one screen, never scrolls.
+ * Wide screens: name + specs strip on top, HUD arcs round the car, performance on the left,
+ * paint card + 360° button at the bottom. Phones: the same pieces stacked compactly.
+ */
 .mg {
   position: relative;
   height: 100vh;
@@ -9,31 +13,34 @@
 }
 .mg-view { position: absolute; inset: 0; }
 .mg-view canvas { touch-action: none; }
-.mg-loading { top: 72px; z-index: 3; }
+.mg-loading { top: 50%; z-index: 3; }
+.mg-label {
+  margin: 0;
+  font: 700 10px var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--glow);
+}
 
-/* top bar */
+/* ---------- top bar ---------- */
 .mg-top {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
   padding: clamp(10px, 2vh, 18px) clamp(14px, 2vw, 24px);
-  background: linear-gradient(180deg, rgba(10, 10, 13, 0.75), transparent);
   pointer-events: none;
 }
 .mg-top > * { pointer-events: auto; }
-.mg-top > :last-child { justify-self: end; }
 .mg-back {
-  justify-self: start;
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(20, 20, 24, 0.6);
+  background: rgba(14, 14, 18, 0.55);
   color: #d9d6de;
   font-size: 13px;
   font-weight: 600;
@@ -42,62 +49,138 @@
   backdrop-filter: blur(8px);
 }
 .mg-back:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
-.mg-title .eyebrow { margin: 0; letter-spacing: 0.3em; }
 .mg-drive { padding: 10px 20px; font-size: 14px; white-space: nowrap; }
 
-/* details panel: dark glass on the right, like a car configurator */
-.mg-panel {
+/* ---------- name + specs strip ---------- */
+.mg-hero {
   position: absolute;
   z-index: 2;
-  top: 50%;
-  right: clamp(14px, 3vw, 48px);
-  transform: translateY(-50%);
-  width: min(360px, 32vw);
-  max-height: calc(100% - 120px);
-  display: grid;
-  gap: clamp(12px, 2vh, 20px);
-  padding: clamp(16px, 2.4vh, 24px);
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(22, 22, 27, 0.72), rgba(10, 10, 13, 0.72));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(14px);
-  overflow: hidden;
+  top: clamp(18px, 4vh, 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100% - 300px));
+  text-align: center;
+  pointer-events: none;
 }
-.mg-class {
-  display: inline-block;
-  font: 700 10px var(--font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  padding: 4px 10px;
-  border-radius: 999px;
-  color: #fff;
-  background: var(--glow);
-}
-.mg-head h1 {
+.mg-hero h1 {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(24px, min(2.6vw, 4.2vh), 36px);
-  line-height: 1.1;
-  margin: 8px 0 6px;
+  font-weight: 700;
+  font-size: clamp(28px, min(4vw, 6.4vh), 56px);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
 }
-.mg-blurb { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.mg-hero h1 em {
+  font-style: normal;
+  color: var(--glow);
+  text-shadow: 0 0 26px color-mix(in srgb, var(--glow) 60%, transparent);
+}
+.mg-strip {
+  display: flex;
+  justify-content: center;
+  margin: clamp(10px, 1.8vh, 16px) auto 0;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  max-width: 560px;
+}
+.mg-strip > div { flex: 1; padding: 0 12px; border-left: 1px solid rgba(255, 255, 255, 0.12); }
+.mg-strip > div:first-child { border-left: 0; }
+.mg-strip dt { font: 700 9px var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--glow); white-space: nowrap; }
+.mg-strip dd { margin: 4px 0 0; font: 600 clamp(18px, min(1.8vw, 3vh), 26px) var(--font-display); white-space: nowrap; }
+.mg-strip dd small { font-size: 0.48em; margin-left: 3px; color: var(--muted); font-weight: 600; }
+.mg-blurb { margin-top: 10px; font-size: 13px; color: rgba(244, 238, 248, 0.6); }
 
-.mg-paint p { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
-.mg-paint p b { color: var(--text); letter-spacing: 0.04em; text-transform: none; font-size: 14px; margin-left: 6px; }
-.mg-swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+/* ---------- HUD arcs round the car ---------- */
+.mg-hud {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 54%;
+  width: min(78vh, 60vw);
+  height: min(78vh, 60vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+}
+.mg-hud path { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.2; }
+.mg-hud path.hi { stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; }
+.mg-hud path.tick { stroke: rgba(255, 255, 255, 0.35); }
+.mg-hud circle { fill: rgba(255, 255, 255, 0.45); }
+
+/* ---------- performance read-out (left side on wide screens) ---------- */
+.mg-perf {
+  position: fixed;
+  z-index: 2;
+  left: clamp(18px, 5vw, 90px);
+  top: 54%;
+  transform: translateY(-50%);
+  width: clamp(170px, 16vw, 230px);
+  display: grid;
+  gap: 16px;
+}
+.mg-perf-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: end; }
+.mg-perf-row span { font: 600 11px var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: #e9e6ee; }
+.mg-perf-row b { font: 600 20px var(--font-display); line-height: 1; }
+.mg-perf-row i { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.mg-perf-row i em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--paint) 40%, transparent), var(--paint));
+  box-shadow: 0 0 10px var(--paint);
+  transition: width 0.6s, background 0.4s;
+}
+
+/* ---------- bottom dock: paint card + 360° (no transform here, so the fixed read-out stays put) ---------- */
+.mg-dock {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: clamp(14px, 3vh, 30px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+.mg-dock > * { pointer-events: auto; }
+.mg-paint {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(24, 24, 30, 0.72), rgba(10, 10, 13, 0.72));
+  border: 1px solid color-mix(in srgb, var(--paint) 35%, rgba(255, 255, 255, 0.1));
+  box-shadow: 0 0 40px -14px var(--paint), 0 20px 40px -20px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(14px);
+  transition: border-color 0.4s, box-shadow 0.4s;
+}
+.mg-paint-head { min-width: 128px; }
+.mg-paint-head b { display: block; margin-top: 4px; font: 600 15px var(--font-display); white-space: nowrap; }
+.mg-swatches { display: flex; gap: 9px; }
 .mg-swatch {
-  aspect-ratio: 1;
+  flex: none;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.14);
   background:
     radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55), transparent 42%),
     var(--c);
   cursor: pointer;
   transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-.mg-swatch:hover { transform: scale(1.08); border-color: rgba(255, 255, 255, 0.4); }
-.mg-swatch.on { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18), 0 0 18px -2px var(--c, #fff); }
+.mg-swatch:hover { transform: translateY(-2px) scale(1.08); border-color: rgba(255, 255, 255, 0.45); }
+.mg-swatch.on {
+  transform: scale(1.18);
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14), 0 0 18px -2px var(--c, #fff);
+}
 /* "original" swatch: a split dot meaning the car's own colour */
 .mg-swatch.original {
   background:
@@ -105,85 +188,92 @@
     conic-gradient(var(--glow) 0 50%, #2a2b30 0);
 }
 
-.mg-specs { display: flex; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: clamp(10px, 1.6vh, 16px); }
-.mg-specs div { display: flex; flex-direction: column; }
-.mg-specs b { font-family: var(--font-display); font-weight: 600; font-size: clamp(20px, min(2vw, 3.2vh), 26px); white-space: nowrap; }
-.mg-specs b small { font-size: 0.45em; margin-left: 3px; color: var(--muted); font-weight: 600; }
-.mg-specs span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
-
-.mg-stats { display: grid; gap: 8px; margin: 0; }
-.mg-stats > div { display: grid; grid-template-columns: 70px 1fr 24px; align-items: center; gap: 10px; font-size: 12px; }
-.mg-stats dt { text-transform: capitalize; color: var(--muted); }
-.mg-stats dd { margin: 0; height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.mg-stats dd i { display: block; height: 100%; border-radius: inherit; background: var(--paint); transition: width 0.6s, background 0.4s; }
-.mg-stats b { font-family: var(--font-display); font-size: 11px; text-align: right; }
-
-.mg-hint {
-  position: absolute;
-  left: clamp(14px, 2vw, 24px);
-  bottom: clamp(12px, 2vh, 20px);
-  z-index: 2;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.45);
-  letter-spacing: 0.06em;
-  pointer-events: none;
+.mg-spin {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  gap: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 14, 18, 0.6);
+  color: #fff;
+  font: 700 10px var(--font-display);
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
+.mg-spin span { font-size: 20px; line-height: 1; }
+.mg-spin:hover { border-color: rgba(255, 255, 255, 0.5); }
+.mg-spin.on { border-color: var(--glow); box-shadow: 0 0 24px -4px var(--glow); }
+.mg-spin.on span { animation: mg-turn 1.4s linear infinite; display: inline-block; }
+@keyframes mg-turn { to { transform: rotate(360deg); } }
 
-/* shorter screens: drop the description */
-@media (max-height: 720px) {
+/* ---------- shorter screens ---------- */
+@media (max-height: 760px) {
   .mg-blurb { display: none; }
 }
 
-/* tablets / phones: the panel becomes a sheet along the bottom */
-@media (max-width: 860px) {
-  .mg-panel {
-    top: auto;
-    bottom: 12px;
+/* ---------- tablets / phones: stack everything compactly ---------- */
+@media (max-width: 1000px) {
+  .mg-hud { display: none; }
+  .mg-hero { top: 62px; width: calc(100% - 24px); }
+  .mg-blurb { display: none; }
+  .mg-dock {
     left: 12px;
     right: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .mg-perf {
+    position: static;
     transform: none;
     width: auto;
-    max-height: 52%;
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 18px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding: 0 6px;
   }
-  .mg-blurb { display: none; }
-  .mg-head h1 { font-size: 24px; margin: 6px 0 0; }
-  .mg-swatches { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
-  .mg-swatch { max-width: 36px; justify-self: center; width: 100%; }
-  .mg-title { display: none; }
-  .mg-top { grid-template-columns: 1fr auto; }
-  .mg-stats { display: none; }
-  .mg-hint { display: none; }
-  .mg-loading { top: 64px; }
+  .mg-perf .mg-label { display: none; }
+  .mg-perf-row span { font-size: 9px; letter-spacing: 0.12em; }
+  .mg-perf-row b { font-size: 15px; }
+  .mg-paint { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
+  .mg-paint-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .mg-paint-head b { margin: 0; font-size: 14px; }
+  .mg-swatches { justify-content: space-between; gap: 4px; }
+  .mg-swatch { width: min(30px, 8vw); height: min(30px, 8vw); }
+  .mg-spin { position: absolute; right: 2px; top: -58px; width: 50px; height: 50px; }
+  .mg-spin span { font-size: 17px; }
 }
-@media (max-width: 860px) and (min-height: 760px) {
-  .mg-stats { display: grid; }
-}
-@media (max-width: 380px) {
+@media (max-width: 480px) {
+  .mg-hero h1 { font-size: 26px; white-space: normal; }
+  .mg-strip > div { padding: 0 6px; }
+  .mg-strip dt { font-size: 8px; letter-spacing: 0.12em; }
+  .mg-strip dd { font-size: 15px; }
   .mg-drive { padding: 9px 14px; font-size: 13px; }
-  .mg-swatches { gap: 5px; }
 }
 
-/* phones held sideways: compact panel on the right */
+/* ---------- phones held sideways: very short, keep only the essentials ---------- */
 @media (max-height: 520px) and (orientation: landscape) {
-  .mg-panel {
-    top: 68px;
-    bottom: 10px;
-    left: auto;
-    right: 10px;
-    transform: none;
-    width: min(300px, 42vw);
-    max-height: none;
-    gap: 8px;
-    padding: 12px 14px;
-    align-content: start;
-  }
-  .mg-blurb, .mg-stats, .mg-hint { display: none; }
-  .mg-head h1 { font-size: 20px; margin: 4px 0 0; }
-  .mg-swatches { grid-template-columns: repeat(5, 1fr); gap: 6px; }
-  .mg-swatch { max-width: 30px; justify-self: center; }
-  .mg-specs b { font-size: 18px; }
+  .mg-hud, .mg-blurb, .mg-perf { display: none; }
+  .mg-hero { top: 10px; width: min(460px, calc(100% - 300px)); }
+  .mg-hero h1 { font-size: 22px; }
+  .mg-strip { margin-top: 6px; padding: 5px 0; }
+  .mg-strip dd { font-size: 15px; }
+  .mg-dock { left: 0; right: 0; bottom: 10px; flex-direction: row; align-items: center; }
+  .mg-paint { flex-direction: row; align-items: center; padding: 8px 12px; gap: 12px; }
+  .mg-paint-head { display: block; min-width: 96px; }
+  .mg-swatch { width: 26px; height: 26px; }
+  .mg-spin { position: static; width: 46px; height: 46px; }
+}
+
+/* soft dark backdrop so the name and numbers stay readable over the ceiling lights */
+.mg-hero::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% -30%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(6, 6, 9, 0.72), rgba(6, 6, 9, 0) 100%);
 }

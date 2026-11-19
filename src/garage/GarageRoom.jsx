@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing'
 import * as THREE from 'three'
@@ -78,7 +78,7 @@ function Room() {
         <MeshReflectorMaterial
           map={concrete}
           blur={[300, 90]}
-          resolution={1024}
+          resolution={512}
           mixBlur={1}
           mixStrength={6}
           roughness={0.8}
@@ -170,39 +170,52 @@ function Props() {
   )
 }
 
-// the camera starts on a front three-quarter view, framed in the part of the screen the details
-// panel doesn't cover (`cover.side` px on the right, or `cover.bottom` px of a bottom sheet)
+// the camera starts on a front three-quarter view with the car centred in the open space between
+// the title (`cover.top` px) and anything along the bottom (`cover.bottom` px)
 function FitView({ cover }) {
   const { camera, size } = useThree()
   useEffect(() => {
-    const top = 64 // top bar
-    const w = size.width - cover.side
-    const h = Math.max(120, size.height - cover.bottom - (cover.bottom ? top : 0))
+    const h = Math.max(120, size.height - cover.top - cover.bottom)
     // tall screens get a wider lens (their side-to-side view is narrow), then the camera
     // backs off just enough to fit the car — never so far it leaves the room
     const aspect = size.width / size.height
     const fov = Math.min(62, Math.max(32, (2 * Math.atan(Math.tan((22 * Math.PI) / 180) / aspect) * 180) / Math.PI))
     camera.fov = fov
-    // half the side-to-side view angle across the open area, and the distance that fits a ~6.4 m wide car
-    const half = Math.atan((Math.tan((fov * Math.PI) / 360) * w) / size.height)
-    const k = Math.min(1.8, Math.max(1, 6.4 / (2 * 9.27 * Math.tan(half))))
+    const half = Math.atan(Math.tan((fov * Math.PI) / 360) * aspect)
+    const fitWide = 6.4 / (2 * 9.27 * Math.tan(half))
+    const fitTall = (2.6 / (2 * 9.27 * Math.tan((fov * Math.PI) / 360))) * (size.height / h)
+    const k = Math.min(1.8, Math.max(1, fitWide, fitTall))
     camera.position.set(5.3 * k, 1.55 + (k - 1) * 0.8, 7.6 * k)
-    // move the picture so the car sits in the middle of the open space
-    const dx = cover.side / 2
-    const dy = cover.bottom ? (cover.bottom - top) / 2 : 0
-    if (dx || dy) camera.setViewOffset(size.width, size.height, dx, dy, size.width, size.height)
+    const dy = (cover.bottom - cover.top) / 2
+    if (dy) camera.setViewOffset(size.width, size.height, 0, dy, size.width, size.height)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
-  }, [camera, size.width, size.height, cover.side, cover.bottom])
+  }, [camera, size.width, size.height, cover.top, cover.bottom])
   return null
 }
 
-export default function GarageRoom({ car, color, cover = { side: 0, bottom: 0 } }) {
+// 360° button: walk the camera round the car at a steady pace (by time, so it's the same on any device)
+function Spin({ on }) {
+  const controls = useThree((s) => s.controls)
+  useFrame(({ camera }, dt) => {
+    if (!on || !controls) return
+    const t = controls.target
+    const a = Math.min(dt, 0.5) * ((Math.PI * 2) / 16) // one full turn every 16 s
+    const x = camera.position.x - t.x
+    const z = camera.position.z - t.z
+    camera.position.x = t.x + x * Math.cos(a) - z * Math.sin(a)
+    camera.position.z = t.z + x * Math.sin(a) + z * Math.cos(a)
+  })
+  return null
+}
+
+export default function GarageRoom({ car, color, cover = { top: 0, bottom: 0 }, spinning = false }) {
   return (
     <>
       <color attach="background" args={['#0a0b0e']} />
       <fog attach="fog" args={['#0a0b0e', 11, 30]} />
       <FitView cover={cover} />
+      <Spin on={spinning} />
       <OrbitControls
         makeDefault
         target={[0, 0.7, 0]}
@@ -246,7 +259,7 @@ export default function GarageRoom({ car, color, cover = { side: 0, bottom: 0 } 
       </Suspense>
 
       {/* film look: lights glow softly, edges fall off, a touch of grain */}
-      <EffectComposer multisampling={4}>
+      <EffectComposer multisampling={2}>
         <Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
         <Noise opacity={0.035} premultiply />
         <Vignette eskil={false} offset={0.22} darkness={0.78} />

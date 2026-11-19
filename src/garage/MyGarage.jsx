@@ -32,26 +32,57 @@ function Loading() {
   )
 }
 
-/** "My Garage": the car you picked, parked in a workshop — look around it and change its colour */
+// thin HUD arcs with dots and ticks that frame the car (decoration only)
+function HudArcs() {
+  const pt = (a, r) => [500 + r * Math.cos((a * Math.PI) / 180), 500 + r * Math.sin((a * Math.PI) / 180)]
+  const arc = (from, to, r) => {
+    const [x1, y1] = pt(from, r)
+    const [x2, y2] = pt(to, r)
+    return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`
+  }
+  const dots = []
+  for (let a = 124; a <= 236; a += 8) dots.push(pt(a, 492))
+  for (let a = -56; a <= 56; a += 8) dots.push(pt(a, 492))
+  return (
+    <svg className="mg-hud" viewBox="0 0 1000 1000" aria-hidden="true">
+      {/* left and right arcs: an outer hairline, an inner brighter one */}
+      <path d={arc(118, 242, 470)} />
+      <path d={arc(-62, 62, 470)} />
+      <path className="hi" d={arc(150, 210, 440)} />
+      <path className="hi" d={arc(-30, 30, 440)} />
+      {dots.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="2.4" />
+      ))}
+      {/* short horizontal markers at the arcs' middles */}
+      <path className="tick" d="M0 500 H30 M970 500 H1000" />
+    </svg>
+  )
+}
+
+/** "My Garage": the car you picked, parked in a warehouse — look around it and change its colour */
 export default function MyGarage() {
   const car = CARS.find((c) => c.id === getSelectedCarId())
   const [color, setColor] = useState(() => getCarColor(car.id))
+  const [spinning, setSpinning] = useState(false)
   const current = COLORS.find((c) => c.hex === color) ?? COLORS[0]
+  const words = car.name.split(' ')
+  const last = words.pop()
 
-  // how much of the screen the details panel covers (right side on wide screens, bottom sheet on phones),
-  // so the 3D view can keep the car in the open space
-  const panelRef = useRef()
-  const [cover, setCover] = useState({ side: 0, bottom: 0 })
+  // keep the car centred in the space between the title block and the bottom controls
+  const heroRef = useRef()
+  const dockRef = useRef()
+  const [cover, setCover] = useState({ top: 0, bottom: 0 })
   useLayoutEffect(() => {
     const measure = () => {
-      const r = panelRef.current.getBoundingClientRect()
-      const sheet = r.left < window.innerWidth * 0.25
-      const next = sheet ? { side: 0, bottom: Math.round(window.innerHeight - r.top) } : { side: Math.round(window.innerWidth - r.left), bottom: 0 }
-      setCover((c) => (c.side === next.side && c.bottom === next.bottom ? c : next))
+      const top = Math.round(heroRef.current.getBoundingClientRect().bottom)
+      const dock = dockRef.current.getBoundingClientRect()
+      const bottom = Math.round(window.innerHeight - dock.top)
+      setCover((c) => (c.top === top && c.bottom === bottom ? c : { top, bottom }))
     }
     measure()
     const ro = new ResizeObserver(measure)
-    ro.observe(panelRef.current)
+    ro.observe(heroRef.current)
+    ro.observe(dockRef.current)
     window.addEventListener('resize', measure)
     return () => {
       ro.disconnect()
@@ -67,35 +98,69 @@ export default function MyGarage() {
   return (
     <div className="mg" style={{ '--glow': car.glow, '--paint': color ?? car.glow }}>
       <div className="mg-view">
-        <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 32, position: [5.2, 1.6, 6.6] }} onCreated={(s) => import.meta.env.DEV && (window.__mygarage = s)}>
-          <GarageRoom car={car} color={color} cover={cover} />
+        <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 32, position: [5.3, 1.55, 7.6] }} onCreated={(s) => import.meta.env.DEV && (window.__mygarage = s)}>
+          <GarageRoom car={car} color={color} cover={cover} spinning={spinning} />
         </Canvas>
         <Loading />
       </div>
+
+      <HudArcs />
 
       <header className="mg-top">
         <a className="mg-back" href="#/garage">
           ← Change car
         </a>
-        <div className="mg-title">
-          <p className="eyebrow">My garage</p>
-        </div>
         <a className="btn btn-primary mg-drive" href="#/play">
           Drive →
         </a>
       </header>
 
-      <aside className="mg-panel" ref={panelRef}>
-        <div className="mg-head">
-          <span className="mg-class">{car.class}</span>
-          <h1>{car.name}</h1>
-          <p className="mg-blurb">{car.blurb}</p>
-        </div>
+      {/* name and key numbers, centred over the car */}
+      <section className="mg-hero" ref={heroRef}>
+        <h1>
+          {words.length > 0 && <>{words.join(' ')} </>}
+          <em>{last}</em>
+        </h1>
+        <dl className="mg-strip">
+          {[
+            ['Top speed', car.specs.top, 'km/h'],
+            ['Power', car.specs.power, 'hp'],
+            ['0–100', car.specs.sprint, 's'],
+            ['Class', car.class, ''],
+          ].map(([label, v, unit]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {v}
+                {unit && <small>{unit}</small>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mg-blurb">{car.blurb}</p>
+      </section>
 
-        <div className="mg-paint">
-          <p>
-            Colour <b>{current.name}</b>
-          </p>
+      {/* bottom: paint card and the 360° spin */}
+      <div className="mg-dock" ref={dockRef}>
+        {/* performance read-out down the left, like a HUD */}
+        <aside className="mg-perf" aria-label="Performance">
+          <p className="mg-label">Performance</p>
+          {Object.entries(car.stats).map(([k, v]) => (
+            <div key={k} className="mg-perf-row">
+                <span>{k}</span>
+                <b>{v}</b>
+                <i>
+                  <em style={{ width: `${v}%` }} />
+                </i>
+            </div>
+          ))}
+        </aside>
+
+        <section className="mg-paint" aria-label="Paint">
+          <div className="mg-paint-head">
+            <p className="mg-label">Paint</p>
+            <b>{current.name}</b>
+          </div>
           <div className="mg-swatches" role="radiogroup" aria-label="Paint colour">
             {COLORS.map((c) => (
               <button
@@ -110,40 +175,13 @@ export default function MyGarage() {
               />
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="mg-specs">
-          {[
-            [car.specs.top, 'km/h', 'Top speed'],
-            [car.specs.power, 'hp', 'Power'],
-            [car.specs.sprint, 's', '0–100'],
-          ].map(([v, unit, label]) => (
-            <div key={label}>
-              <b>
-                {v}
-                <small>{unit}</small>
-              </b>
-              <span>{label}</span>
-            </div>
-          ))}
-        </div>
-
-        <dl className="mg-stats">
-          {Object.entries(car.stats).map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>
-                <i style={{ width: `${v}%` }} />
-              </dd>
-              <b>{v}</b>
-            </div>
-          ))}
-        </dl>
-      </aside>
-
-      <p className="mg-hint" aria-hidden="true">
-        Drag to look around · scroll to zoom
-      </p>
+        <button className={`mg-spin${spinning ? ' on' : ''}`} onClick={() => setSpinning((s) => !s)} aria-pressed={spinning}>
+          <span aria-hidden="true">⟲</span>
+          360°
+        </button>
+      </div>
     </div>
   )
 }

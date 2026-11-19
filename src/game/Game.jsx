@@ -129,7 +129,7 @@ export default function Game({ locationId }) {
         </div>
       </div>
       <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
-      <LoadingScreen key={location.id} name={location.name} world={location.world} />
+      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} />
     </div>
   )
 }

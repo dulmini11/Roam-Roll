@@ -1,15 +1,16 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 import CarModel from '../shared/CarModel'
 
 const PEDESTAL_H = 0.28
+const HERO = 1.4 // the centre car is shown bigger than life on the turntable
 
 // row layout: wide screens spread the cars out, phones pack them closer so all three fit
 function useRowLayout() {
   const aspect = useThree((s) => s.size.width / s.size.height)
-  return aspect < 1.3 ? { spacing: 4.2, side: 0.5 } : { spacing: 6.4, side: 0.6 }
+  return aspect < 1.3 ? { spacing: 4.6, side: 0.45 } : { spacing: 7.4, side: 0.55 }
 }
 
 // smooth colour change toward `color`
@@ -20,8 +21,11 @@ function useLerpColor(color) {
   return c
 }
 
-/** One car on the row; slides to its slot, the centre one sits on the turntable and turns */
-function Slot({ car, offset, enterFrom }) {
+/**
+ * One car on the row; slides to its slot. The centre one sits on the turntable, turns slowly,
+ * and can be spun by dragging (spin.delta is added by the page's pointer handlers).
+ */
+function Slot({ car, offset, enterFrom, spin }) {
   const ref = useRef()
   const first = useRef(true)
   const { spacing, side } = useRowLayout()
@@ -37,10 +41,17 @@ function Slot({ car, offset, enterFrom }) {
     const centre = offset === 0
     g.position.x += (offset * spacing - g.position.x) * k
     g.position.y += ((centre ? PEDESTAL_H : 0) - g.position.y) * k
-    g.position.z += ((centre ? 0.6 : -1.6) - g.position.z) * k
-    g.scale.setScalar(g.scale.x + ((centre ? 1 : side) - g.scale.x) * k)
-    if (centre) g.rotation.y += dt * 0.35
-    else {
+    g.position.z += ((centre ? 0.6 : -2.2) - g.position.z) * k
+    g.scale.setScalar(g.scale.x + ((centre ? HERO : side) - g.scale.x) * k)
+    if (centre) {
+      // drag spins it; when let go it keeps a little momentum, then the slow turn takes over
+      g.rotation.y += spin.delta
+      spin.delta = 0
+      if (!spin.dragging) {
+        g.rotation.y += spin.vel + dt * 0.3
+        spin.vel *= Math.pow(0.05, dt)
+      }
+    } else {
       // side cars face the viewer (nose toward the camera); `flip` turns models built the other way
       const target = -Math.PI / 2 + (car.flip ? Math.PI : 0)
       g.rotation.y += Math.atan2(Math.sin(target - g.rotation.y), Math.cos(target - g.rotation.y)) * k
@@ -56,127 +67,150 @@ function Slot({ car, offset, enterFrom }) {
   )
 }
 
-// turntable under the centre car with a glowing rim in the car's colour
+// turntable under the centre car: dark metal, a glowing rim and a soft ring of light on the floor
 function Pedestal({ color }) {
   const top = useRef()
   const glow = useLerpColor(color)
   // the disc lies flat (rotated on X), so spinning it around its own Z turns it like a turntable
-  useFrame((_, dt) => (top.current.rotation.z += dt * 0.35))
+  useFrame((_, dt) => (top.current.rotation.z += dt * 0.3))
   return (
-    <group position={[0, 0, 0.6]}>
+    <group position={[0, 0, 0.6]} scale={[1.3, 1, 1.3]}>
       <mesh position-y={PEDESTAL_H / 2} receiveShadow castShadow>
         <cylinderGeometry args={[3.3, 3.45, PEDESTAL_H, 96]} />
-        <meshStandardMaterial color="#17111f" metalness={0.7} roughness={0.25} />
+        <meshStandardMaterial color="#141019" metalness={0.8} roughness={0.22} />
       </mesh>
       <mesh ref={top} position-y={PEDESTAL_H + 0.002} rotation-x={-Math.PI / 2} receiveShadow>
         <ringGeometry args={[0.2, 3.25, 96, 1]} />
-        <meshStandardMaterial color="#1d1527" metalness={0.8} roughness={0.3} />
+        <meshStandardMaterial color="#1b1424" metalness={0.85} roughness={0.28} />
       </mesh>
-      <mesh position-y={PEDESTAL_H - 0.04} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[3.38, 0.035, 8, 128]} />
+      {/* two neon rims: one on the top edge, one at the foot */}
+      <mesh position-y={PEDESTAL_H - 0.03} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[3.38, 0.04, 8, 128]} />
         <meshBasicMaterial color={glow} toneMapped={false} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.004}>
-        <ringGeometry args={[3.5, 4.4, 96]} />
-        <meshBasicMaterial color={glow} transparent opacity={0.12} toneMapped={false} />
+      <mesh position-y={0.03} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[3.47, 0.025, 8, 128]} />
+        <meshBasicMaterial color={glow} toneMapped={false} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.006}>
+        <ringGeometry args={[3.5, 5.2, 96]} />
+        <meshBasicMaterial color={glow} transparent opacity={0.1} toneMapped={false} depthWrite={false} />
       </mesh>
     </group>
   )
 }
 
-// soft cones of light from the ceiling onto the centre car
-function LightBeams({ color }) {
-  const glow = useLerpColor(color)
-  const beams = [{ x: 0, rot: 0, op: 0.06, tint: null }]
-  return beams.map((b, i) => (
-    <mesh key={i} position={[b.x, 6, 0.6]} rotation-z={b.rot}>
-      <coneGeometry args={[2.6, 12, 48, 1, true]} />
-      <meshBasicMaterial
-        color={b.tint ?? glow}
-        transparent
-        opacity={b.op}
-        depthWrite={false}
-        side={THREE.DoubleSide}
-        blending={THREE.AdditiveBlending}
-        toneMapped={false}
-      />
-    </mesh>
-  ))
+// studio ceiling: a big glowing light frame over the car (it shows up in the paint and the floor)
+function CeilingFrame() {
+  const bars = [
+    [0, -2.8, 9, 0.18],
+    [0, 4, 9, 0.18],
+    [-4.5, 0.6, 0.18, 7],
+    [4.5, 0.6, 0.18, 7],
+  ]
+  return (
+    <group position-y={6.4}>
+      {bars.map(([x, z, w, d], i) => (
+        <mesh key={i} position={[x, 0, z]}>
+          <boxGeometry args={[w, 0.08, d]} />
+          <meshBasicMaterial color="#fff6ea" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  )
 }
 
-// dark glossy floor with a faint grid that fades out at the edges
+// polished showroom floor that mirrors the car and the lights, fading into the dark
 function Floor() {
-  const { map, alpha } = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 128
-    const ctx = c.getContext('2d')
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, 128, 128)
-    ctx.fillStyle = '#d9d0e4'
-    ctx.fillRect(0, 0, 128, 2)
-    ctx.fillRect(0, 0, 2, 128)
-    const map = new THREE.CanvasTexture(c)
-    map.wrapS = map.wrapT = THREE.RepeatWrapping
-    map.repeat.set(24, 24)
-    map.colorSpace = THREE.SRGBColorSpace
-
+  // round fade so the floor has no hard edge against the page
+  const alpha = useMemo(() => {
     const a = document.createElement('canvas')
     a.width = a.height = 256
-    const actx = a.getContext('2d')
-    const g = actx.createRadialGradient(128, 128, 10, 128, 128, 128)
+    const ctx = a.getContext('2d')
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
     g.addColorStop(0, '#fff')
-    g.addColorStop(0.55, '#888')
+    g.addColorStop(0.45, '#fff')
     g.addColorStop(1, '#000')
-    actx.fillStyle = g
-    actx.fillRect(0, 0, 256, 256)
-    return { map, alpha: new THREE.CanvasTexture(a) }
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 256, 256)
+    return new THREE.CanvasTexture(a)
   }, [])
   return (
     <mesh rotation-x={-Math.PI / 2} position-y={-0.001} receiveShadow>
-      <planeGeometry args={[60, 60]} />
-      <meshStandardMaterial color="#120c18" map={map} alphaMap={alpha} transparent metalness={0.4} roughness={0.5} />
+      <planeGeometry args={[44, 44]} />
+      <MeshReflectorMaterial
+        transparent
+        alphaMap={alpha}
+        depthWrite={false}
+        blur={[400, 120]}
+        resolution={1024}
+        mixBlur={1}
+        mixStrength={22}
+        mixContrast={1}
+        roughness={0.9}
+        depthScale={1.1}
+        minDepthThreshold={0.35}
+        maxDepthThreshold={1.3}
+        color="#120c18"
+        metalness={0.6}
+        mirror={0.6}
+      />
     </mesh>
   )
 }
 
-// keep all three cars in view on narrow screens
-function FitCamera() {
+// frame the hero car big in the part of the stage above the spec card (`inset` px are covered by it),
+// and keep all three cars in view on narrow screens
+function FitCamera({ inset }) {
   const { camera, size } = useThree()
-  useEffect(() => {
-    const aspect = size.width / size.height
-    const k = aspect < 1.3 ? Math.max(1, 1.35 / aspect) : Math.max(1, 1.9 / aspect)
-    camera.position.set(0, 3.4 * k, 13 * k)
-    camera.lookAt(0, 1, 0)
-  }, [camera, size.width, size.height])
+  const key = useRef('')
+  useFrame(() => {
+    const w = size.width
+    const h = Math.max(1, size.height - inset)
+    const k = `${w}x${size.height}-${inset}`
+    if (key.current === k && camera.aspect === w / h) return
+    key.current = k
+    const fit = Math.max(1, 1.85 / (w / h))
+    camera.position.set(0, 2.3 * fit, 9.4 * fit)
+    camera.lookAt(0, 1.05, 0.4)
+    // render the scene as if the view were only the uncovered top part, extended down under the card
+    camera.aspect = w / h
+    camera.setViewOffset(w, h, 0, 0, w, size.height)
+    camera.updateProjectionMatrix()
+  })
   return null
 }
 
-/** The whole 3D showroom: cars on the row, turntable, lights, floor */
-export default function Showroom({ visible, dir, glow }) {
+/** The whole 3D showroom: cars on the row, turntable, studio lights, mirror floor */
+export default function Showroom({ visible, dir, glow, spin, inset = 0 }) {
   return (
     <>
-      <FitCamera />
-      <ambientLight intensity={0.22} />
-      <spotLight position={[0, 10, 4]} angle={0.4} penumbra={1} intensity={150} castShadow />
-      <pointLight position={[-7, 1.5, 2]} color="#ff2e4d" intensity={50} />
-      <pointLight position={[7, 1.5, 2]} color="#8b5cf6" intensity={50} />
+      <FitCamera inset={inset} />
+      {/* neutral photo-studio light: true paint colours, soft shadows, no coloured tint */}
+      <hemisphereLight args={['#f4f1ec', '#2a2730', 0.55]} />
+      <directionalLight position={[3, 10, 6]} intensity={2.2} color="#fffaf2" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
+      <spotLight position={[0, 9, 2]} angle={0.5} penumbra={1} intensity={60} color="#ffffff" />
+      <directionalLight position={[-6, 3, -4]} intensity={0.6} color="#dfe6ff" />
 
       {visible.map(({ car, offset }) => (
-        <Slot key={car.id} car={car} offset={offset} enterFrom={dir} />
+        <Slot key={car.id} car={car} offset={offset} enterFrom={dir} spin={spin} />
       ))}
 
       <Pedestal color={glow} />
-      <LightBeams color={glow} />
+      <CeilingFrame />
       <Floor />
 
       <Suspense fallback={null}>
+        {/* white studio softboxes reflected in the paint: a big one overhead, strips at the sides and front */}
         <Environment resolution={256} frames={1}>
-          <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 3, 1]} />
-          <Lightformer form="rect" intensity={5} color="#ff2e4d" position={[-8, 1.5, 0]} rotation-y={Math.PI / 2} scale={[14, 1.2, 1]} />
-          <Lightformer form="rect" intensity={5} color="#8b5cf6" position={[8, 1.5, 0]} rotation-y={-Math.PI / 2} scale={[14, 1.2, 1]} />
+          <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 7, 1]} />
+          <Lightformer form="rect" intensity={1.5} color="#fff6ea" position={[0, 2, 8]} scale={[12, 2, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#ffffff" position={[-8, 1.5, 0]} rotation-y={Math.PI / 2} scale={[14, 1.2, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#ffffff" position={[8, 1.5, 0]} rotation-y={-Math.PI / 2} scale={[14, 1.2, 1]} />
+          <Lightformer form="ring" intensity={0.6} color="#ffffff" position={[0, 3, -9]} scale={6} />
         </Environment>
       </Suspense>
-      <ContactShadows position={[0, 0.001, 0]} opacity={0.7} scale={30} blur={2.4} far={3} />
+      <ContactShadows position={[0, 0.002, 0]} opacity={0.75} scale={30} blur={2.4} far={3} />
     </>
   )
 }

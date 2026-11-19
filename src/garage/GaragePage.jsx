@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { CARS, CAR_CLASSES } from '../shared/cars'
@@ -24,6 +24,25 @@ export default function GaragePage() {
   const [carId, setCarId] = useState(getSelectedCarId)
   const [selectedId, setSelected] = useState(getSelectedCarId)
   const [dir, setDir] = useState(1)
+  // drag on the stage to spin the centre car (shared with the 3D scene, no re-renders)
+  const spin = useRef({ delta: 0, vel: 0, dragging: false, x: 0 }).current
+  const drag = {
+    onPointerDown: (e) => {
+      if (e.target.closest('button')) return
+      spin.dragging = true
+      spin.x = e.clientX
+      spin.vel = 0
+    },
+    onPointerMove: (e) => {
+      if (!spin.dragging) return
+      const d = (e.clientX - spin.x) * 0.01
+      spin.x = e.clientX
+      spin.delta += d
+      spin.vel = d * 0.6
+    },
+    onPointerUp: () => (spin.dragging = false),
+    onPointerLeave: () => (spin.dragging = false),
+  }
 
   // the car in the middle (falls back to the first in the list if the filter hid it)
   const index = Math.max(0, list.findIndex((c) => c.id === carId))
@@ -59,6 +78,26 @@ export default function GaragePage() {
       .filter(({ car: c }) => !seen.has(c.id) && seen.add(c.id))
   }, [list, index]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the spec card floats over the bottom of the 3D room: measure how much of the stage it covers,
+  // so the camera can keep the car centred in the space above it
+  const stageRef = useRef()
+  const infoRef = useRef()
+  const [inset, setInset] = useState(0)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const st = stageRef.current?.getBoundingClientRect()
+      const info = infoRef.current?.getBoundingClientRect()
+      if (!st || !info) return
+      const overlap = info.left < st.right - 1 && info.top < st.bottom ? Math.max(0, st.bottom - info.top) : 0
+      setInset(Math.round(overlap))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(stageRef.current)
+    ro.observe(infoRef.current)
+    return () => ro.disconnect()
+  }, [])
+
   const isSelected = selectedId === car.id
   const counts = useMemo(() => Object.fromEntries(CAR_CLASSES.map((k) => [k, CARS.filter((c) => c.class === k).length])), [])
 
@@ -88,11 +127,9 @@ export default function GaragePage() {
         ))}
       </nav>
 
-      <div className="gp-stage">
-        {/* giant outlined name behind the cars */}
-        <div className="gp-bigname" aria-hidden="true" key={car.id}>
-          {car.name}
-        </div>
+      <div className="gp-stage" ref={stageRef} style={{ '--inset': `${inset}px` }} {...drag}>
+        {isSelected && <span className="gp-badge">★ Your car</span>}
+        <span className="gp-drag" aria-hidden="true">⟲ Drag to spin</span>
         <Canvas
           shadows
           dpr={[1, 1.5]}
@@ -100,7 +137,7 @@ export default function GaragePage() {
           gl={{ alpha: true, antialias: true }}
           onCreated={(s) => import.meta.env.DEV && (window.__garage = s)}
         >
-          <Showroom visible={visible} dir={dir} glow={car.glow} />
+          <Showroom visible={visible} dir={dir} glow={car.glow} spin={spin} inset={inset} />
         </Canvas>
 
         {list.length > 1 && (
@@ -116,7 +153,7 @@ export default function GaragePage() {
         <Loading />
       </div>
 
-      <section className="gp-info">
+      <section className="gp-info" ref={infoRef}>
         <div className="gp-name">
           <span className="gp-count">
             <b className="gp-class">{car.class}</b>
@@ -129,27 +166,31 @@ export default function GaragePage() {
           </p>
         </div>
 
-        <div className="gp-specs">
-          <div>
-            <b>{car.specs.top}</b>
-            <span>km/h top</span>
-          </div>
-          <div>
-            <b>{car.specs.power}</b>
-            <span>hp</span>
-          </div>
-          <div>
-            <b>{car.specs.sprint}s</b>
-            <span>0–100</span>
-          </div>
+        <div className="gp-specs" key={car.id}>
+          {[
+            [car.specs.top, 'km/h', 'Top speed'],
+            [car.specs.power, 'hp', 'Power'],
+            [car.specs.sprint, 's', '0–100 km/h'],
+          ].map(([v, unit, label]) => (
+            <div key={label}>
+              <b>
+                {v}
+                <small>{unit}</small>
+              </b>
+              <span>{label}</span>
+            </div>
+          ))}
         </div>
 
-        <dl className="stats gp-stats">
+        {/* stats as glowing segment bars that fill in when the car changes */}
+        <dl className="gp-stats" key={`s-${car.id}`}>
           {Object.entries(car.stats).map(([k, v]) => (
-            <div key={k} className="stat">
+            <div key={k}>
               <dt>{k}</dt>
               <dd>
-                <span style={{ width: `${v}%`, background: car.glow }} />
+                {Array.from({ length: 10 }, (_, i) => (
+                  <i key={i} className={i < Math.round(v / 10) ? 'on' : ''} style={{ animationDelay: `${i * 35}ms` }} />
+                ))}
               </dd>
               <b>{v}</b>
             </div>

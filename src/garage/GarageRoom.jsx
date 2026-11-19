@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import CarModel from '../shared/CarModel'
+import StaticShadows from '../shared/StaticShadows'
 
 /*
  * "My Garage": one car parked in a workshop — polished concrete floor, panelled walls,
@@ -274,17 +275,22 @@ function FitView({ cover }) {
   return null
 }
 
-// 360° button: walk the camera round the car at a steady pace (by time, so it's the same on any device)
+// 360° button: walk the camera round the car at a steady pace (by time, so it's the same on any
+// device), easing in when switched on and gliding to a stop when switched off
 function Spin({ on }) {
   const controls = useThree((s) => s.controls)
-  useFrame(({ camera }, dt) => {
-    if (!on || !controls) return
+  const speed = useRef(0) // 0..1 of full speed
+  useFrame(({ camera }, delta) => {
+    const dt = Math.min(delta, 0.1)
+    speed.current += ((on ? 1 : 0) - speed.current) * (1 - Math.exp(-dt * 2.5))
+    if (!controls || speed.current < 0.001) return
     const t = controls.target
-    const a = Math.min(dt, 0.5) * ((Math.PI * 2) / 16) // one full turn every 16 s
+    const a = dt * speed.current * ((Math.PI * 2) / 16) // full speed = one turn every 16 s
     const x = camera.position.x - t.x
     const z = camera.position.z - t.z
     camera.position.x = t.x + x * Math.cos(a) - z * Math.sin(a)
     camera.position.z = t.z + x * Math.sin(a) + z * Math.cos(a)
+    camera.lookAt(t) // keep aiming at the car in the same frame (no wobble)
   })
   return null
 }
@@ -323,8 +329,11 @@ export default function GarageRoom({ car, color, cover = { top: 0, bottom: 0 }, 
         <group rotation-y={-Math.PI / 2 - 0.5 + (car.flip ? Math.PI : 0)}>
           <CarModel url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={color} />
         </group>
+        {/* the car never moves, so its soft floor shadow is drawn once, after the car has loaded */}
+        <ContactShadows key={car.id} frames={1} position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.2} far={2.5} />
       </Suspense>
-      <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.2} far={2.5} />
+      {/* nothing in the room moves either: don't redraw the shadow map every frame */}
+      <StaticShadows />
 
       <Suspense fallback={null}>
         {/* the strip lights again as reflections in the paint and glass */}

@@ -149,23 +149,6 @@ function Props() {
           </mesh>
         ))}
       </group>
-      {/* red tool cabinet on the back-left */}
-      <group position={[-w / 2 + 2.2, 0, -d / 2 + 0.5]}>
-        <mesh position-y={0.55} castShadow receiveShadow>
-          <boxGeometry args={[2.2, 1.1, 0.7]} />
-          <meshStandardMaterial color="#8e1b1f" metalness={0.5} roughness={0.35} />
-        </mesh>
-        {[0.25, 0.5, 0.75, 0.95].map((y) => (
-          <mesh key={y} position={[0, y, 0.355]}>
-            <boxGeometry args={[2.0, 0.025, 0.02]} />
-            <meshStandardMaterial color="#c9c9cc" metalness={0.9} roughness={0.25} />
-          </mesh>
-        ))}
-        <mesh position-y={1.12}>
-          <boxGeometry args={[2.25, 0.04, 0.75]} />
-          <meshStandardMaterial color="#2a2b2f" roughness={0.6} />
-        </mesh>
-      </group>
     </group>
   )
 }

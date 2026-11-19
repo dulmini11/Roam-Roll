@@ -64,7 +64,8 @@ export default function MyGarage() {
   const car = CARS.find((c) => c.id === getSelectedCarId())
   const [color, setColor] = useState(() => getCarColor(car.id))
   const [spinning, setSpinning] = useState(false)
-  const current = COLORS.find((c) => c.hex === color) ?? COLORS[0]
+  const index = Math.max(0, COLORS.findIndex((c) => c.hex === color))
+  const current = COLORS[index]
   const words = car.name.split(' ')
   const last = words.pop()
 
@@ -94,6 +95,7 @@ export default function MyGarage() {
     setColor(hex)
     setCarColor(car.id, hex)
   }
+  const step = (d) => paint(COLORS[(index + d + COLORS.length) % COLORS.length].hex)
 
   return (
     <div className="mg" style={{ '--glow': car.glow, '--paint': color ?? car.glow }}>
@@ -157,9 +159,22 @@ export default function MyGarage() {
         </aside>
 
         <section className="mg-paint" aria-label="Paint">
-          <div className="mg-paint-head">
-            <p className="mg-label">Paint</p>
-            <b>{current.name}</b>
+          {/* light sweep across the card each time the colour changes */}
+          <span className="mg-sheen" key={current.name} aria-hidden="true" />
+          <div className="mg-paint-now">
+            <span className={`mg-orb${current.hex ? '' : ' original'}`} style={current.hex ? { '--c': current.hex } : undefined} aria-hidden="true" />
+            <div>
+              <p className="mg-label">Paint · {String(index + 1).padStart(2, '0')}/{COLORS.length}</p>
+              <b key={current.name}>{current.name}</b>
+            </div>
+            <div className="mg-paint-arrows">
+              <button aria-label="Previous colour" onClick={() => step(-1)}>
+                ‹
+              </button>
+              <button aria-label="Next colour" onClick={() => step(1)}>
+                ›
+              </button>
+            </div>
           </div>
           <div className="mg-swatches" role="radiogroup" aria-label="Paint colour">
             {COLORS.map((c) => (

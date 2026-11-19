@@ -5,6 +5,7 @@
 // `heavy` marks very large files so the page can warn before loading.
 // `hide` lists extra parts inside a file (floors, stands) that aren't the car.
 // `flip` turns models built facing backwards so side cars in the Garage show their front.
+// `body` matches the name of the car's body-paint material, the part the colour picker repaints.
 export const CAR_CLASSES = ['Hyper', 'Super', 'Race', 'Street']
 
 export const CARS = [
@@ -13,6 +14,7 @@ export const CARS = [
     name: 'Violet Fang',
     class: 'Hyper',
     model: '/models/p1.glb',
+    body: '^car_body_main$',
     glow: '#8b5cf6',
     // tone the paint down: darken = brightness (1 = original), desaturate = 0..1 toward grey
     paint: { darken: 0.6, desaturate: 0.35 },
@@ -25,6 +27,7 @@ export const CARS = [
     name: 'Midnight Edge',
     class: 'Super',
     model: '/models/720s.glb',
+    body: '^Material\\.001$',
     glow: '#ff2e4d',
     blurb: 'Sharp, light and wild on the straights.',
     specs: { top: 341, power: 710, sprint: 2.9 },
@@ -35,6 +38,7 @@ export const CARS = [
     name: 'Stock Racer',
     class: 'Race',
     model: '/models/cars/stock_racer.glb',
+    body: 'Paint_Material1$',
     glow: '#f59e0b',
     blurb: 'A loud oval-track brawler built for bumping and drafting.',
     specs: { top: 320, power: 750, sprint: 3.4 },
@@ -45,6 +49,7 @@ export const CARS = [
     name: 'Open Sky',
     class: 'Super',
     model: '/models/cars/open_top.glb',
+    body: 'Convertible_Paint$',
     glow: '#ef4444',
     blurb: 'Mid-engine convertible — roof down, wind in your hair.',
     specs: { top: 312, power: 495, sprint: 2.9 },
@@ -55,6 +60,7 @@ export const CARS = [
     name: 'Thunder Wedge',
     class: 'Hyper',
     model: '/models/cars/wedge.glb',
+    body: '^RED_PAINT$',
     glow: '#22c55e',
     blurb: 'A sharp V12 wedge that roars through every tunnel.',
     specs: { top: 350, power: 740, sprint: 2.9 },
@@ -65,6 +71,7 @@ export const CARS = [
     name: 'Storm Blade',
     class: 'Hyper',
     model: '/models/cars/storm.glb',
+    body: '^OEMPaint$',
     glow: '#06b6d4',
     blurb: 'Hybrid super-wedge with brutal launch and razor lines.',
     specs: { top: 355, power: 1015, sprint: 2.5 },
@@ -75,6 +82,7 @@ export const CARS = [
     name: 'Street Phantom',
     class: 'Street',
     model: '/models/cars/street.glb',
+    body: '^PAINTMAIN$',
     glow: '#ec4899',
     heavy: true,
     // this file also contains a floor plane and a display stand — hide them
@@ -89,6 +97,7 @@ export const CARS = [
     name: 'Rear Rocket',
     class: 'Super',
     model: '/models/cars/rear_rocket.glb',
+    body: '^paint$',
     glow: '#eab308',
     hide: ['Plane_0'], // floor plane
     blurb: 'Rear-engined everyday legend with all-wheel grip.',
@@ -100,6 +109,7 @@ export const CARS = [
     name: 'Golden Era',
     class: 'Hyper',
     model: '/models/cars/golden_era.glb',
+    body: '^McLaren_F1_1993',
     glow: '#fbbf24',
     hide: ['Object_31', 'Object_13'], // showroom floor and shadow plane
     blurb: 'The 90s icon: central seat, gold-lined bay, no limits.',
@@ -111,6 +121,7 @@ export const CARS = [
     name: 'Formula Five',
     class: 'Race',
     model: '/models/cars/formula_five.glb',
+    body: '^body_mat$',
     glow: '#f97316',
     blurb: 'Open-wheel V10 single-seater — pure grip and noise.',
     specs: { top: 330, power: 685, sprint: 2.6 },
@@ -121,6 +132,7 @@ export const CARS = [
     name: 'Turbo Legend',
     class: 'Race',
     model: '/models/cars/turbo_legend.glb',
+    body: '^color_11\\.007_3$',
     glow: '#e11d48',
     heavy: true,
     blurb: 'The turbo-era champion that won almost every race.',
@@ -132,6 +144,7 @@ export const CARS = [
     name: 'GT Striker',
     class: 'Race',
     model: '/models/cars/gt_striker.glb',
+    body: '^EXT_Carpaint_Inst',
     glow: '#3b82f6',
     heavy: true,
     blurb: 'Endurance GT racer with a giant wing and a calm head.',
@@ -143,6 +156,7 @@ export const CARS = [
     name: 'GT Bruiser',
     class: 'Race',
     model: '/models/cars/gt_bruiser.glb',
+    body: 'car_paint1$',
     glow: '#0ea5e9',
     blurb: 'Wide-arched GT3 brawler, built for long races.',
     specs: { top: 295, power: 590, sprint: 3.2 },
@@ -153,6 +167,7 @@ export const CARS = [
     name: 'Long Tail',
     class: 'Super',
     model: '/models/cars/long_tail.glb',
+    body: '^mM_CarPaint_Max1$',
     glow: '#a3e635',
     blurb: 'Lighter, longer and louder with top-exit exhausts.',
     specs: { top: 328, power: 592, sprint: 2.9 },
@@ -163,6 +178,7 @@ export const CARS = [
     name: 'Wind Viper',
     class: 'Hyper',
     model: '/models/cars/wind_viper.glb',
+    body: 'Paint_Material$',
     glow: '#f43f5e',
     blurb: 'Open-top monster with a twin-turbo V8 and no roof.',
     specs: { top: 400, power: 1800, sprint: 2.6 },

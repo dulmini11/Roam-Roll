@@ -20,3 +20,29 @@ export function setSelectedCarId(id) {
     /* storage blocked: the choice just won't be remembered */
   }
 }
+
+// Each car's chosen paint colour (hex), or null for its original colour
+const PAINT_KEY = 'roam-roll-paint'
+
+function readPaints() {
+  try {
+    return JSON.parse(localStorage.getItem(PAINT_KEY)) || {}
+  } catch {
+    return {}
+  }
+}
+
+export function getCarColor(id) {
+  return readPaints()[id] ?? null
+}
+
+export function setCarColor(id, color) {
+  try {
+    const all = readPaints()
+    if (color) all[id] = color
+    else delete all[id]
+    localStorage.setItem(PAINT_KEY, JSON.stringify(all))
+  } catch {
+    /* storage blocked: the colour just won't be remembered */
+  }
+}

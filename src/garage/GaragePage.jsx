@@ -54,9 +54,11 @@ export default function GaragePage() {
     setCarId(list[wrap(i)].id)
   }
   const move = (step) => goTo(index + step, step)
+  // picking a car takes you to it in your garage (colours, details)
   const select = () => {
     setSelectedCarId(car.id)
     setSelected(car.id)
+    window.location.hash = '#/my-car'
   }
 
   // keyboard: ← → to move, Enter to select
@@ -197,9 +199,15 @@ export default function GaragePage() {
           ))}
         </dl>
 
-        <button className={`btn ${isSelected ? 'btn-ghost' : 'btn-primary'} gp-select`} onClick={select} disabled={isSelected}>
-          {isSelected ? '✓ Selected' : 'Select this car'}
-        </button>
+        {isSelected ? (
+          <a className="btn btn-ghost gp-select gp-open" href="#/my-car">
+            Open my garage →
+          </a>
+        ) : (
+          <button className="btn btn-primary gp-select" onClick={select}>
+            Select this car
+          </button>
+        )}
       </section>
 
     </div>

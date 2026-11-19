@@ -1,0 +1,256 @@
+import { Suspense, useEffect, useMemo } from 'react'
+import { useThree } from '@react-three/fiber'
+import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
+import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing'
+import * as THREE from 'three'
+import CarModel from '../shared/CarModel'
+
+/*
+ * "My Garage": one car parked in a workshop — polished concrete floor, panelled walls,
+ * rows of strip lights in the ceiling (they show up as reflections in the paint).
+ */
+
+const ROOM = { w: 22, d: 16, h: 5.2 }
+const TUBES_X = [-4.8, -1.6, 1.6, 4.8]
+
+// canvas textures so the room needs no image files
+function concreteTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#7d7e82'
+  ctx.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 9000; i++) {
+    const v = 100 + Math.random() * 60
+    ctx.fillStyle = `rgba(${v},${v},${v + 4},${Math.random() * 0.18})`
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 3, 2 + Math.random() * 3)
+  }
+  // saw-cut joints between the slabs
+  ctx.fillStyle = 'rgba(40,40,44,0.55)'
+  ctx.fillRect(0, 0, 512, 3)
+  ctx.fillRect(0, 0, 3, 512)
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(ROOM.w / 4, ROOM.d / 4)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+function panelTexture() {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 512
+  const ctx = c.getContext('2d')
+  const g = ctx.createLinearGradient(0, 0, 0, 512)
+  g.addColorStop(0, '#34373e')
+  g.addColorStop(1, '#24262b')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 256, 512)
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'
+  ctx.fillRect(0, 0, 4, 512) // seam between wall panels
+  ctx.fillStyle = 'rgba(255,255,255,0.05)'
+  ctx.fillRect(4, 0, 2, 512)
+  // a dark skirting band at the bottom
+  ctx.fillStyle = '#1c1d21'
+  ctx.fillRect(0, 470, 256, 42)
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = THREE.RepeatWrapping
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+function Room() {
+  const concrete = useMemo(concreteTexture, [])
+  const panels = useMemo(() => {
+    const back = panelTexture()
+    back.repeat.set(ROOM.w / 2.4, 1)
+    const side = panelTexture()
+    side.repeat.set(ROOM.d / 2.4, 1)
+    return { back, side }
+  }, [])
+  const { w, d, h } = ROOM
+  return (
+    <group>
+      {/* polished concrete with soft, blurry reflections */}
+      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[w, d]} />
+        <MeshReflectorMaterial
+          map={concrete}
+          blur={[300, 90]}
+          resolution={1024}
+          mixBlur={1}
+          mixStrength={6}
+          roughness={0.8}
+          depthScale={0.8}
+          minDepthThreshold={0.4}
+          maxDepthThreshold={1.2}
+          color="#4c4d52"
+          metalness={0.25}
+          mirror={0.55}
+        />
+      </mesh>
+      {/* walls and ceiling */}
+      <mesh position={[0, h / 2, -d / 2]} receiveShadow>
+        <planeGeometry args={[w, h]} />
+        <meshStandardMaterial map={panels.back} roughness={0.85} />
+      </mesh>
+      <mesh position={[-w / 2, h / 2, 0]} rotation-y={Math.PI / 2} receiveShadow>
+        <planeGeometry args={[d, h]} />
+        <meshStandardMaterial map={panels.side} roughness={0.85} />
+      </mesh>
+      <mesh position={[w / 2, h / 2, 0]} rotation-y={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[d, h]} />
+        <meshStandardMaterial map={panels.side} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, h, 0]} rotation-x={Math.PI / 2}>
+        <planeGeometry args={[w, d]} />
+        <meshStandardMaterial color="#0b0c0f" roughness={0.95} />
+      </mesh>
+      {/* rows of strip lights in housings */}
+      {TUBES_X.map((x) => (
+        <group key={x} position={[x, h - 0.1, 0]}>
+          <mesh>
+            <boxGeometry args={[0.34, 0.1, d - 0.4]} />
+            <meshStandardMaterial color="#1d1e23" metalness={0.6} roughness={0.4} />
+          </mesh>
+          <mesh position-y={-0.06}>
+            <boxGeometry args={[0.22, 0.03, d - 0.6]} />
+            <meshBasicMaterial color={[4, 4.1, 4.4]} toneMapped={false} fog={false} />
+          </mesh>
+        </group>
+      ))}
+      {/* glowing light band across the back wall */}
+      <mesh position={[0, 3.3, -d / 2 + 0.02]}>
+        <planeGeometry args={[w - 4, 0.16]} />
+        <meshBasicMaterial color={[3, 3.1, 3.4]} toneMapped={false} fog={false} />
+      </mesh>
+      <mesh position={[0, 0.06, -d / 2 + 0.02]}>
+        <planeGeometry args={[w, 0.04]} />
+        <meshBasicMaterial color={[0.9, 1.2, 2.4]} toneMapped={false} fog={false} />
+      </mesh>
+      <Props />
+    </group>
+  )
+}
+
+// a few workshop props along the back wall
+function Props() {
+  const { w, d } = ROOM
+  const tyres = [0, 1, 2, 3]
+  return (
+    <group>
+      {/* stack of tyres in the back-right corner */}
+      <group position={[w / 2 - 1.6, 0, -d / 2 + 1.4]}>
+        {tyres.map((i) => (
+          <mesh key={i} position-y={0.17 + i * 0.32} rotation-x={Math.PI / 2} castShadow receiveShadow>
+            <torusGeometry args={[0.36, 0.15, 14, 32]} />
+            <meshStandardMaterial color="#141416" roughness={0.9} />
+          </mesh>
+        ))}
+      </group>
+      {/* red tool cabinet on the back-left */}
+      <group position={[-w / 2 + 2.2, 0, -d / 2 + 0.5]}>
+        <mesh position-y={0.55} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 1.1, 0.7]} />
+          <meshStandardMaterial color="#8e1b1f" metalness={0.5} roughness={0.35} />
+        </mesh>
+        {[0.25, 0.5, 0.75, 0.95].map((y) => (
+          <mesh key={y} position={[0, y, 0.355]}>
+            <boxGeometry args={[2.0, 0.025, 0.02]} />
+            <meshStandardMaterial color="#c9c9cc" metalness={0.9} roughness={0.25} />
+          </mesh>
+        ))}
+        <mesh position-y={1.12}>
+          <boxGeometry args={[2.25, 0.04, 0.75]} />
+          <meshStandardMaterial color="#2a2b2f" roughness={0.6} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+// the camera starts on a front three-quarter view, framed in the part of the screen the details
+// panel doesn't cover (`cover.side` px on the right, or `cover.bottom` px of a bottom sheet)
+function FitView({ cover }) {
+  const { camera, size } = useThree()
+  useEffect(() => {
+    const top = 64 // top bar
+    const w = size.width - cover.side
+    const h = Math.max(120, size.height - cover.bottom - (cover.bottom ? top : 0))
+    // tall screens get a wider lens (their side-to-side view is narrow), then the camera
+    // backs off just enough to fit the car — never so far it leaves the room
+    const aspect = size.width / size.height
+    const fov = Math.min(62, Math.max(32, (2 * Math.atan(Math.tan((22 * Math.PI) / 180) / aspect) * 180) / Math.PI))
+    camera.fov = fov
+    // half the side-to-side view angle across the open area, and the distance that fits a ~6.4 m wide car
+    const half = Math.atan((Math.tan((fov * Math.PI) / 360) * w) / size.height)
+    const k = Math.min(1.8, Math.max(1, 6.4 / (2 * 9.27 * Math.tan(half))))
+    camera.position.set(5.3 * k, 1.55 + (k - 1) * 0.8, 7.6 * k)
+    // move the picture so the car sits in the middle of the open space
+    const dx = cover.side / 2
+    const dy = cover.bottom ? (cover.bottom - top) / 2 : 0
+    if (dx || dy) camera.setViewOffset(size.width, size.height, dx, dy, size.width, size.height)
+    else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+  }, [camera, size.width, size.height, cover.side, cover.bottom])
+  return null
+}
+
+export default function GarageRoom({ car, color, cover = { side: 0, bottom: 0 } }) {
+  return (
+    <>
+      <color attach="background" args={['#0a0b0e']} />
+      <fog attach="fog" args={['#0a0b0e', 11, 30]} />
+      <FitView cover={cover} />
+      <OrbitControls
+        makeDefault
+        target={[0, 0.7, 0]}
+        enablePan={false}
+        enableDamping
+        minDistance={5}
+        maxDistance={26}
+        minPolarAngle={0.55}
+        maxPolarAngle={1.47}
+      />
+
+      {/* moody, cinematic light: a soft pool over the car, a cool rim from behind, little fill */}
+      <hemisphereLight args={['#c9d2e6', '#2a2522', 0.28]} />
+      <directionalLight position={[3, 8, 5]} intensity={0.9} color="#fff4e6" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003}>
+        <orthographicCamera attach="shadow-camera" args={[-6, 6, 6, -6, 0.5, 20]} />
+      </directionalLight>
+      <spotLight position={[0.5, 5, 1.5]} angle={0.62} penumbra={0.85} intensity={150} color="#fff6ea" />
+      <spotLight position={[-5, 3.2, -6]} angle={0.5} penumbra={1} intensity={90} color="#8fb0ff" />
+      <spotLight position={[6, 2.2, -3]} angle={0.6} penumbra={1} intensity={40} color="#ffd2a8" />
+      <pointLight position={[0, 3.2, -6.5]} intensity={10} distance={10} color="#e8ecff" />
+
+      <Room />
+
+      <Suspense fallback={null}>
+        <group rotation-y={-Math.PI / 2 - 0.5 + (car.flip ? Math.PI : 0)}>
+          <CarModel url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={color} />
+        </group>
+      </Suspense>
+      <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.2} far={2.5} />
+
+      <Suspense fallback={null}>
+        {/* the strip lights again as reflections in the paint and glass */}
+        <Environment resolution={256} frames={1}>
+          {TUBES_X.map((x) => (
+            <Lightformer key={x} form="rect" intensity={5} color="#ffffff" position={[x, 5, 0]} rotation-x={Math.PI / 2} scale={[0.5, 15, 1]} />
+          ))}
+          <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 3.3, -8]} scale={[18, 0.3, 1]} />
+          <Lightformer form="rect" intensity={0.8} color="#d9dce4" position={[0, 2.5, -8]} scale={[22, 5, 1]} />
+          <Lightformer form="rect" intensity={0.4} color="#d9dce4" position={[0, 2.5, 8]} rotation-y={Math.PI} scale={[22, 5, 1]} />
+        </Environment>
+      </Suspense>
+
+      {/* film look: lights glow softly, edges fall off, a touch of grain */}
+      <EffectComposer multisampling={4}>
+        <Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
+        <Noise opacity={0.035} premultiply />
+        <Vignette eskil={false} offset={0.22} darkness={0.78} />
+      </EffectComposer>
+    </>
+  )
+}

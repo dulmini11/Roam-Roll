@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 import CarModel from '../shared/CarModel'
+import { getCarColor } from '../shared/selectedCar'
 
 const PEDESTAL_H = 0.28
 const HERO = 1.4 // the centre car is shown bigger than life on the turntable
@@ -61,7 +62,7 @@ function Slot({ car, offset, enterFrom, spin }) {
   return (
     <group ref={ref}>
       <Suspense fallback={null}>
-        <CarModel url={car.model} paint={car.paint} hide={car.hide} />
+        <CarModel url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={getCarColor(car.id)} />
       </Suspense>
     </group>
   )

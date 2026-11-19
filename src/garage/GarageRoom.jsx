@@ -149,7 +149,104 @@ function Props() {
           </mesh>
         ))}
       </group>
+      <WheelRack />
+      <NeonSign />
     </group>
+  )
+}
+
+// spare alloy wheels hung on a rail along the back wall, with a small spotlight on them
+function Wheel() {
+  const spokes = [0, 1, 2, 3, 4]
+  return (
+    <group>
+      <mesh castShadow>
+        <torusGeometry args={[0.34, 0.13, 16, 40]} />
+        <meshStandardMaterial color="#121214" roughness={0.85} />
+      </mesh>
+      {/* dark barrel, silver spokes and centre cap */}
+      <mesh rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.27, 0.27, 0.12, 32, 1, true]} />
+        <meshStandardMaterial color="#2a2b30" metalness={0.8} roughness={0.35} side={THREE.DoubleSide} />
+      </mesh>
+      {spokes.map((i) => (
+        <mesh key={i} position-z={0.05} rotation-z={(i / spokes.length) * Math.PI * 2}>
+          <boxGeometry args={[0.07, 0.5, 0.03]} />
+          <meshStandardMaterial color="#c9ccd3" metalness={0.95} roughness={0.18} />
+        </mesh>
+      ))}
+      <mesh position-z={0.07} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.06, 0.06, 0.03, 20]} />
+        <meshStandardMaterial color="#d9dce2" metalness={1} roughness={0.15} />
+      </mesh>
+    </group>
+  )
+}
+
+function WheelRack() {
+  const { d } = ROOM
+  const xs = [-7.0, -5.8, -4.6, -3.4]
+  const z = -d / 2 + 0.38
+  return (
+    <group>
+      <mesh position={[-5.2, 2.05, -d / 2 + 0.12]}>
+        <boxGeometry args={[5.2, 0.08, 0.18]} />
+        <meshStandardMaterial color="#1b1c20" metalness={0.7} roughness={0.35} />
+      </mesh>
+      {xs.map((x) => (
+        <group key={x}>
+          {/* hook from the rail */}
+          <mesh position={[x, 1.98, -d / 2 + 0.25]}>
+            <boxGeometry args={[0.05, 0.16, 0.2]} />
+            <meshStandardMaterial color="#1b1c20" metalness={0.7} roughness={0.35} />
+          </mesh>
+          <group position={[x, 1.55, z]}>
+            <Wheel />
+          </group>
+        </group>
+      ))}
+      <spotLight position={[-5.2, 3.6, -d / 2 + 2.4]} angle={0.55} penumbra={1} intensity={28} color="#fff1dc" />
+    </group>
+  )
+}
+
+// glowing neon "ROAM & ROLL" sign on the back wall, above the wheel rack
+function NeonSign() {
+  const { d } = ROOM
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 1024
+    c.height = 256
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    const draw = () => {
+      const ctx = c.getContext('2d')
+      ctx.clearRect(0, 0, 1024, 256)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = '700 120px Unbounded, "Arial Black", sans-serif'
+      // coloured glow, then the hot white core of the tubes
+      ctx.shadowColor = '#ff2e4d'
+      ctx.shadowBlur = 36
+      ctx.lineWidth = 10
+      ctx.strokeStyle = '#ff2e4d'
+      ctx.strokeText('ROAM & ROLL', 512, 132)
+      ctx.shadowBlur = 14
+      ctx.lineWidth = 4
+      ctx.strokeStyle = '#ffd2da'
+      ctx.strokeText('ROAM & ROLL', 512, 132)
+      t.needsUpdate = true
+    }
+    draw()
+    // redraw once the page font has loaded so the sign uses it
+    document.fonts?.ready.then(draw)
+    return t
+  }, [])
+  return (
+    <mesh position={[-5.2, 2.72, -d / 2 + 0.04]}>
+      <planeGeometry args={[3.8, 0.95]} />
+      <meshBasicMaterial map={tex} color={[2.2, 2.2, 2.2]} transparent depthWrite={false} toneMapped={false} fog={false} />
+    </mesh>
   )
 }
 

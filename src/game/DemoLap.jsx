@@ -1,30 +1,27 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import CarModel from '../shared/CarModel'
-import { CARS } from '../shared/cars'
 import { roadCurve } from '../world/track'
 import { circuit } from '../island/layout'
 import { track as townTrack } from '../town/layout'
 import { track as nightTrack } from '../night/layout'
 
 /*
- * Dev-only "demo lap": a car drives the location's track with a chase camera.
+ * Dev-only "demo lap": the camera of a car lapping the track — low, just behind the racing line,
+ * drifting gently side to side — but with no car in shot.
  * Used to film the short clips that play behind the loading screen (open a location with ?demo in the URL).
  */
 
 const LAPS = {
-  village: { curve: roadCurve, car: '720s', speed: 16, start: 0.02, lift: 0.12 },
-  island: { curve: circuit, car: 'p1', speed: 30, start: 0.17, lift: 0.1 },
-  town: { curve: townTrack, car: 'stock-racer', speed: 30, start: 0.04, lift: 0.1 },
-  night: { curve: nightTrack, car: 'p1', speed: 28, start: 0.955, lift: 0.1 },
+  village: { curve: roadCurve, speed: 16, start: 0.02, lift: 0.12 },
+  island: { curve: circuit, speed: 30, start: 0.17, lift: 0.1 },
+  town: { curve: townTrack, speed: 30, start: 0.04, lift: 0.1 },
+  night: { curve: nightTrack, speed: 28, start: 0.955, lift: 0.1 },
 }
 
 export default function DemoLap({ world }) {
   const lap = LAPS[world]
-  const car = CARS.find((c) => c.id === lap.car)
   const length = useMemo(() => lap.curve.getLength(), [lap])
-  const ref = useRef()
   const camera = useThree((s) => s.camera)
   const look = useRef(new THREE.Vector3())
   const t0 = useRef(performance.now())
@@ -38,11 +35,8 @@ export default function DemoLap({ world }) {
     const p = lap.curve.getPointAt(u)
     const t = lap.curve.getTangentAt(u)
     const flat = new THREE.Vector3(t.x, 0, t.z).normalize()
-    const g = ref.current
-    g.position.set(p.x, p.y + lap.lift, p.z)
-    g.rotation.set(0, Math.atan2(flat.x, flat.z) - Math.PI / 2 + (car.flip ? Math.PI : 0), 0)
 
-    // chase camera on the track 10 m back, drifting slowly side to side for a filmic look
+    // chase-camera path: on the track 10 m back, drifting slowly side to side for a filmic look
     const back = lap.curve.getPointAt((u - 10 / length + 1) % 1)
     const ahead = lap.curve.getPointAt((u + 8 / length) % 1)
     const side = new THREE.Vector3(flat.z, 0, -flat.x)
@@ -52,13 +46,7 @@ export default function DemoLap({ world }) {
     camera.lookAt(look.current)
   })
 
-  return (
-    <group ref={ref}>
-      <CarModel url={car.model} paint={car.paint} hide={car.hide} />
-      {/* a soft light riding with the car so it reads well, even at night */}
-      <pointLight position={[0, 3.2, 0]} intensity={world === 'night' ? 40 : 12} distance={12} decay={2} />
-    </group>
-  )
+  return null
 }
 
 /*

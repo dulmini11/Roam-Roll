@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { WORLD_SIZE, seededRandom } from './track'
+import { ROAD_WIDTH, WORLD_SIZE, distanceToRoad, seededRandom } from './track'
 
 // Flat grass field with gentle colour variation, plus low-poly hills around the edge
 export default function Ground() {
@@ -34,11 +34,14 @@ export default function Ground() {
     const half = WORLD_SIZE / 2
     for (let i = 0; i < 26; i++) {
       const angle = (i / 26) * Math.PI * 2 + rand() * 0.2
-      const dist = half + 15 + rand() * 30
+      let dist = half + 15 + rand() * 30
+      const s = 18 + rand() * 22
+      // never let a hill cover the road: slide it outward until there's grass between them
+      while (distanceToRoad(Math.cos(angle) * dist, Math.sin(angle) * dist) < s + ROAD_WIDTH / 2 + 6) dist += 3
       list.push({
         x: Math.cos(angle) * dist,
         z: Math.sin(angle) * dist,
-        s: 18 + rand() * 22,
+        s,
         h: 0.35 + rand() * 0.4,
         rot: rand() * Math.PI,
         color: rand() > 0.5 ? '#6fb456' : '#80c463',

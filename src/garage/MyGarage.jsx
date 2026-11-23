@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { CARS } from '../shared/cars'
-import { getCarColor, getSelectedCarId, setCarColor } from '../shared/selectedCar'
+import { getCarColor, getCarNumber, getSelectedCarId, setCarColor, setCarNumber } from '../shared/selectedCar'
+import { driveSpecs } from '../shared/driving'
 import GarageRoom from './GarageRoom'
 import '../landing/landing.css'
 import './mygarage.css'
@@ -64,6 +65,8 @@ export default function MyGarage() {
   const car = CARS.find((c) => c.id === getSelectedCarId())
   const [color, setColor] = useState(() => getCarColor(car.id))
   const [spinning, setSpinning] = useState(false)
+  const [number, setNumber] = useState(() => getCarNumber(car.id))
+  const feel = driveSpecs(car).feel
   const index = Math.max(0, COLORS.findIndex((c) => c.hex === color))
   const current = COLORS[index]
   const words = car.name.split(' ')
@@ -96,12 +99,18 @@ export default function MyGarage() {
     setCarColor(car.id, hex)
   }
   const step = (d) => paint(COLORS[(index + d + COLORS.length) % COLORS.length].hex)
+  // racing number 1–99 (wraps round); null = no stickers
+  const renumber = (n) => {
+    setNumber(n)
+    setCarNumber(car.id, n)
+  }
+  const stepNumber = (d) => renumber(number == null ? (d > 0 ? 1 : 99) : ((number - 1 + d + 99) % 99) + 1)
 
   return (
     <div className="mg" style={{ '--glow': car.glow, '--paint': color ?? car.glow }}>
       <div className="mg-view">
         <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 32, position: [5.3, 1.55, 7.6] }} onCreated={(s) => import.meta.env.DEV && (window.__mygarage = s)}>
-          <GarageRoom car={car} color={color} cover={cover} spinning={spinning} />
+          <GarageRoom car={car} color={color} number={number} cover={cover} spinning={spinning} />
         </Canvas>
         <Loading />
       </div>
@@ -146,7 +155,9 @@ export default function MyGarage() {
       <div className="mg-dock" ref={dockRef}>
         {/* performance read-out down the left, like a HUD */}
         <aside className="mg-perf" aria-label="Performance">
-          <p className="mg-label">Performance</p>
+          <p className="mg-label">
+          Performance <span className={`mg-feel feel-${feel.toLowerCase()}`}>{feel}</span>
+        </p>
           {Object.entries(car.stats).map(([k, v]) => (
             <div key={k} className="mg-perf-row">
                 <span>{k}</span>
@@ -189,6 +200,30 @@ export default function MyGarage() {
                 onClick={() => paint(c.hex)}
               />
             ))}
+          </div>
+        </section>
+
+        {/* racing number stickers on the doors */}
+        <section className="mg-number" aria-label="Racing number">
+          <span className={`mg-roundel${number == null ? ' empty' : ''}`} aria-hidden="true">
+            {number ?? '#'}
+          </span>
+          <div>
+            <p className="mg-label">Number</p>
+            <div className="mg-number-ctrl">
+              <button aria-label="Lower number" onClick={() => stepNumber(-1)}>
+                ‹
+              </button>
+              <b>{number == null ? 'None' : String(number).padStart(2, '0')}</b>
+              <button aria-label="Higher number" onClick={() => stepNumber(1)}>
+                ›
+              </button>
+              {number != null && (
+                <button className="mg-number-off" aria-label="Remove number" onClick={() => renumber(null)}>
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
         </section>
 

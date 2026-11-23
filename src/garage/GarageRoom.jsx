@@ -295,7 +295,7 @@ function Spin({ on }) {
   return null
 }
 
-export default function GarageRoom({ car, color, cover = { top: 0, bottom: 0 }, spinning = false }) {
+export default function GarageRoom({ car, color, number = null, cover = { top: 0, bottom: 0 }, spinning = false }) {
   return (
     <>
       <color attach="background" args={['#0a0b0e']} />
@@ -327,7 +327,7 @@ export default function GarageRoom({ car, color, cover = { top: 0, bottom: 0 }, 
 
       <Suspense fallback={null}>
         <group rotation-y={-Math.PI / 2 - 0.5 + (car.flip ? Math.PI : 0)}>
-          <CarModel url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={color} />
+          <CarModel url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={color} number={number} numberAt={car.flip ? 0.12 : -0.12} />
         </group>
         {/* the car never moves, so its soft floor shadow is drawn once, after the car has loaded */}
         <ContactShadows key={car.id} frames={1} position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.2} far={2.5} />

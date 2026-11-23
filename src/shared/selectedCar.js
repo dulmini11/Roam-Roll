@@ -46,3 +46,29 @@ export function setCarColor(id, color) {
     /* storage blocked: the colour just won't be remembered */
   }
 }
+
+// Each car's racing number (1–99) shown as door stickers, or null for none
+const NUMBER_KEY = 'roam-roll-number'
+
+function readNumbers() {
+  try {
+    return JSON.parse(localStorage.getItem(NUMBER_KEY)) || {}
+  } catch {
+    return {}
+  }
+}
+
+export function getCarNumber(id) {
+  return readNumbers()[id] ?? null
+}
+
+export function setCarNumber(id, n) {
+  try {
+    const all = readNumbers()
+    if (n == null) delete all[id]
+    else all[id] = n
+    localStorage.setItem(NUMBER_KEY, JSON.stringify(all))
+  } catch {
+    /* storage blocked: the number just won't be remembered */
+  }
+}

@@ -373,3 +373,78 @@
   z-index: -1;
   background: radial-gradient(closest-side, rgba(6, 6, 9, 0.72), rgba(6, 6, 9, 0) 100%);
 }
+
+/* ---------- driving feel tag (next to "Performance") ---------- */
+.mg-feel {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.mg-feel.feel-slidey { background: #d9482b; }
+.mg-feel.feel-grippy { background: #1f8f5a; }
+.mg-feel.feel-balanced { background: #3a64c9; }
+.mg-feel.feel-easy { background: #8a7a2b; }
+
+/* ---------- racing number card ---------- */
+.mg-number {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(26, 26, 32, 0.78), rgba(9, 9, 12, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+}
+/* preview of the door sticker */
+.mg-roundel {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f7f7f4;
+  border: 3px solid #111114;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2), 0 8px 16px -6px rgba(0, 0, 0, 0.9);
+  color: #111114;
+  font: 800 18px var(--font-display);
+  animation: mg-name 0.3s ease;
+}
+.mg-roundel.empty { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.3); color: rgba(255, 255, 255, 0.4); box-shadow: none; }
+.mg-number-ctrl { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.mg-number-ctrl b { min-width: 46px; text-align: center; font: 600 16px var(--font-display); }
+.mg-number-ctrl button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.mg-number-ctrl button:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); }
+.mg-number-ctrl .mg-number-off { font-size: 11px; color: rgba(255, 255, 255, 0.7); }
+
+@media (max-width: 1000px) {
+  .mg-number { padding: 10px 14px 10px 10px; border-radius: 20px; }
+  .mg-roundel { width: 38px; height: 38px; font-size: 15px; }
+  .mg-number > div { display: flex; align-items: center; gap: 12px; flex: 1; justify-content: space-between; }
+  .mg-number-ctrl { margin-top: 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .mg-number { display: none; }
+}
+
+/* short phones: fold away the stat bars so the car keeps its space (the specs strip stays) */
+@media (max-width: 1000px) and (max-height: 700px) {
+  .mg-perf { display: none; }
+}

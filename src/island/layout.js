@@ -183,6 +183,25 @@ export function forestSpots(seed = 3) {
     const off = (20 + rand() * 10) * side
     tryAdd(p.x - t.z * off, p.z + t.x * off)
   }
+  // an avenue down both sides of the road: a row every ~13 m, a staggered second row behind it
+  // (light low-poly trees only, r ≥ 0.2, so the extra trees cost little to draw)
+  const len = circuit.getLength()
+  for (let m = 0; m < len; m += 13) {
+    for (const side of [1, -1]) {
+      for (const [row, shift] of [
+        [18, 0],
+        [26, 6.5],
+      ]) {
+        const u = ((m + shift) % len) / len
+        const p = circuit.getPointAt(u)
+        const t = circuit.getTangentAt(u)
+        const off = (row + rand() * 3) * side
+        const before = spots.length
+        tryAdd(p.x - t.z * off, p.z + t.x * off)
+        if (spots.length > before) spots[spots.length - 1].r = 0.2 + rand() * 0.8
+      }
+    }
+  }
   return spots
 }
 

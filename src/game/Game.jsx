@@ -33,8 +33,14 @@ function CameraBounds({ bounds }) {
   return null
 }
 
+// sits next to the world inside Suspense, so it only mounts once the world is ready
+function WorldReady({ onReady }) {
+  useEffect(() => onReady(), [])
+  return null
+}
+
 // full-screen loading card until the location's models have arrived, then fades away
-function LoadingScreen({ name, world }) {
+function LoadingScreen({ name, world, ready }) {
   const { active, progress } = useProgress()
   const [done, setDone] = useState(false)
   const [started, setStarted] = useState(false)
@@ -46,12 +52,13 @@ function LoadingScreen({ name, world }) {
   }, [leaving])
   useEffect(() => {
     if (active) setStarted(true)
-    if (started && !active) {
+    // `ready` covers models that were already loaded on an earlier visit: nothing downloads then
+    if ((started || ready) && !active) {
       // models arrive in waves: only finish once nothing has loaded for a moment
       const t = setTimeout(() => setLeaving(true), 1500)
       return () => clearTimeout(t)
     }
-  }, [active, started])
+  }, [active, started, ready])
   if (done) return null
   const pct = leaving ? 100 : Math.round(started ? progress : 0)
   return (
@@ -80,6 +87,7 @@ function LoadingScreen({ name, world }) {
 export default function Game({ locationId }) {
   const location = LOCATIONS.find((l) => l.id === locationId && l.available)
   const World = location && WORLDS[location.world]
+  const [readyId, setReadyId] = useState(null)
 
   if (!World) {
     return (
@@ -107,6 +115,7 @@ export default function Game({ locationId }) {
       >
         <Suspense fallback={null}>
           <World />
+          <WorldReady key={location.id} onReady={() => setReadyId(location.id)} />
           {demo && <DemoLap world={location.world} />}
         </Suspense>
 
@@ -129,7 +138,7 @@ export default function Game({ locationId }) {
         </div>
       </div>
       <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
-      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} />
+      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} />
     </div>
   )
 }

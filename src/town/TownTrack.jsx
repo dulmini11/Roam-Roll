@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { useTexture } from '@react-three/drei'
+import { groundMaterial } from '../shared/groundTexture'
 import { sampleCurve, strip, wallVar, Tyres, Floodlights } from '../island/Circuit'
 import { track, ROAD_WIDTH } from './layout'
 
@@ -7,6 +9,8 @@ const N = 700
 
 /** The roval: asphalt, lines, kerbs, verges, sand run-offs, barriers, tyre walls and floodlights */
 export default function TownTrack() {
+  const tarmac = useTexture('/models/town/asphalt.jpg')
+  const asphalt = useMemo(() => groundMaterial(tarmac, { size: 9, color: '#e2dfe6' }), [tarmac])
   const parts = useMemo(() => {
     const s = sampleCurve(track, N, true, { bridges: false })
     const half = ROAD_WIDTH / 2
@@ -100,9 +104,7 @@ export default function TownTrack() {
           <meshStandardMaterial color="#ecd9a8" roughness={1} />
         </mesh>
       ))}
-      <mesh geometry={parts.asphalt} receiveShadow>
-        <meshStandardMaterial color="#3f3c47" roughness={0.9} />
-      </mesh>
+      <mesh geometry={parts.asphalt} material={asphalt} receiveShadow />
       {['lineL', 'lineR'].map((k) => (
         <mesh key={k} geometry={parts[k]}>
           <meshStandardMaterial color="#f4f4f4" />

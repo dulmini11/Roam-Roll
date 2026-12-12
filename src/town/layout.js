@@ -53,42 +53,113 @@ export const STANDS = [
   { x: 214, z: 0, length: 90, face: 'west', alongZ: true }, // outside turns 1-2
 ]
 
-/** Buildings on every city block outside the speedway grounds */
+/*
+ * The building set in public/models/town/buildings.glb, real sizes in metres:
+ * w = along the street, d = depth, roof = height of the flat roof. Fronts face +Z.
+ */
+export const KIT = {
+  deco_small: { w: 14.4, d: 15.1, roof: 17.8 },
+  deco_low: { w: 10.5, d: 11, roof: 12.6 },
+  stone: { w: 16, d: 20, roof: 22.5 },
+  brick: { w: 9.9, d: 17, roof: 13.8 },
+  pink_shop: { w: 18, d: 49.3, roof: 20.8, sz: 0.42 }, // very deep model: shortened to fit half a block
+  blue_shop: { w: 18, d: 49.3, roof: 25.2, sz: 0.42 },
+  bank: { w: 8.9, d: 15.7, roof: 38.8, crown: true },
+  beige_tower: { w: 21.1, d: 10.2, roof: 52 },
+  ribs: { w: 42.1, d: 14.3, roof: 29.3 },
+  condo: { w: 44.2, d: 26.6, roof: 53.4 },
+  office: { w: 30, d: 45, roof: 35.2 },
+  glass: { w: 55.7, d: 32.2, roof: 75.1, s: 0.78, crown: true },
+  apart: { w: 51.9, d: 32.6, roof: 74.6, s: 0.82 },
+  tower_step: { w: 40.1, d: 49, roof: 170.4, s: 0.78, crown: true },
+  tower_round: { w: 50.5, d: 21.9, roof: 144.9, s: 0.8, crown: true },
+  tower_grey: { w: 53.3, d: 46.1, roof: 111.1, s: 0.8 },
+}
+const LOW = ['deco_small', 'deco_low', 'stone', 'brick', 'pink_shop', 'blue_shop', 'deco_small', 'stone', 'pink_shop', 'blue_shop']
+const MID = [...LOW, 'bank', 'beige_tower', 'bank']
+const HIGH = ['glass', 'apart', 'tower_grey', 'tower_step', 'tower_round']
+
+// does a city block (by its centre) reach into the speedway grounds?
+const touchesGrounds = (cx, cz) => {
+  const h = BLOCK / 2 - STREET / 2
+  const x = Math.max(0, Math.abs(cx) - h)
+  const z = Math.max(0, Math.abs(cz) - h)
+  return (x / (GROUNDS.rx + 5)) ** 2 + (z / (GROUNDS.rz + 5)) ** 2 < 1
+}
+
+/** Blocks cut by the speedway wall are left as small green parks */
+export function parks() {
+  const out = []
+  for (let x = TOWN.x0 + BLOCK / 2; x < TOWN.x1; x += BLOCK)
+    for (let z = TOWN.z0 + BLOCK / 2; z < TOWN.z1; z += BLOCK) if (touchesGrounds(x, z) && !inGrounds(x, z)) out.push({ x, z })
+  return out
+}
+
+/** Buildings on every city block outside the speedway grounds: { kind, x, z, rot, sx, sy, sz } */
 export function buildings(seed = 4) {
   const rand = seededRandom(seed)
+  const pick = (list) => list[Math.floor(rand() * list.length)]
   const out = []
+  const put = (kind, x, z, rot, stretch = 1) => {
+    const k = KIT[kind]
+    const s = k.s ?? 1
+    out.push({ kind, x, z, rot, sx: s, sy: s * stretch, sz: s * (k.sz ?? 1), r: rand() })
+  }
+  // depth of a building once scaled
+  const depth = (kind) => KIT[kind].d * (KIT[kind].s ?? 1) * (KIT[kind].sz ?? 1)
   for (let bx = TOWN.x0; bx < TOWN.x1; bx += BLOCK) {
     for (let bz = TOWN.z0; bz < TOWN.z1; bz += BLOCK) {
-      // usable block area between the streets
-      const x0 = bx + STREET / 2 + 2
-      const x1 = bx + BLOCK - STREET / 2 - 2
-      const z0 = bz + STREET / 2 + 2
-      const z1 = bz + BLOCK - STREET / 2 - 2
-      const cx = (x0 + x1) / 2
-      const cz = (z0 + z1) / 2
+      const cx = bx + BLOCK / 2
+      const cz = bz + BLOCK / 2
       // keep the speedway (and a margin) clear
-      if ((cx / (GROUNDS.rx + 30)) ** 2 + (cz / (GROUNDS.rz + 30)) ** 2 < 1) continue
+      if (touchesGrounds(cx, cz)) continue
       // the further from the track, the taller the town gets (downtown at the edges)
       const far = Math.min(1, Math.hypot(cx / TOWN.x1, cz / TOWN.z1))
-      // split each block into 2x2 lots with a bit of variety
-      const lots = rand() < 0.25 ? 1 : 2
-      const w = (x1 - x0) / lots
-      const d = (z1 - z0) / lots
-      for (let i = 0; i < lots; i++)
-        for (let j = 0; j < lots; j++) {
-          if (rand() < 0.08) continue // a small park / plaza here
-          const tower = rand() < 0.12 * far + 0.02
-          const floors = tower ? 12 + Math.floor(rand() * 16) : 2 + Math.floor(rand() * (3 + far * 5))
-          out.push({
-            x: x0 + w * (i + 0.5),
-            z: z0 + d * (j + 0.5),
-            w: w - 2 - rand() * 3,
-            d: d - 2 - rand() * 3,
-            h: floors * 3.2,
-            style: Math.floor(rand() * 8),
-            roof: !tower && floors <= 4 && rand() < 0.45, // small houses get pitched roofs
-          })
+      const half = BLOCK / 2 - STREET / 2 - 3 // building line, 3 m of pavement in front
+      // nothing tall in front of the opening view (camera at 180, 300)
+      const open = Math.hypot(cx - 170, cz - 260) < 190
+      const roll = open ? 0.5 : rand()
+      if (roll < Math.max(0, far - 0.62) * 1.1) {
+        // one tall building alone on its plaza
+        put(pick(HIGH), cx, cz, rand() < 0.5 ? 0 : Math.PI, 0.85 + rand() * 0.25)
+        continue
+      }
+      if (roll > 0.9) {
+        const side = rand() < 0.5 ? 1 : -1
+        put('office', cx - side * 6, cz, rand() < 0.5 ? 0 : Math.PI, 0.7 + rand() * 0.4)
+        put('brick', cx + side * 15.5, cz + half - 8.5, 0)
+        put('deco_low', cx + side * 15.5, cz - half + 5.5, Math.PI)
+        continue
+      }
+      // otherwise two rows of neighbours, back to back, each facing its own street
+      const wide = !open && far > 0.6 && rand() < 0.28
+      for (const face of [1, -1]) {
+        const rot = face > 0 ? 0 : Math.PI
+        const line = (kind) => cz + face * (half - depth(kind) / 2)
+        if (wide && face > 0) {
+          put('condo', cx, line('condo'), rot, 0.6 + rand() * 0.45)
+          continue
         }
+        if (wide || rand() < 0.14) {
+          put('ribs', cx, line('ribs'), rot, 0.7 + rand() * 0.3)
+          continue
+        }
+        // fill the street front with buildings until no more fit, then centre the row
+        const row = []
+        let used = 0
+        for (let tries = 0; tries < 12; tries++) {
+          const kind = pick(far > 0.55 && !open ? MID : LOW)
+          if (used + KIT[kind].w > half * 2) continue
+          if (row[row.length - 1] === kind) continue
+          row.push(kind)
+          used += KIT[kind].w + 0.3
+        }
+        let x = cx - used / 2
+        for (const kind of row) {
+          put(kind, x + KIT[kind].w / 2, line(kind), rot, 0.92 + rand() * 0.16)
+          x += KIT[kind].w + 0.3
+        }
+      }
     }
   }
   return out
@@ -100,7 +171,9 @@ export function streetSpots(seed = 9) {
   const trees = []
   const lamps = []
   for (let bx = TOWN.x0; bx <= TOWN.x1; bx += BLOCK)
-    for (let z = TOWN.z0; z < TOWN.z1; z += 15) {
+    for (let z = TOWN.z0 + 7.5; z < TOWN.z1; z += 15) {
+      // nothing standing on the cross streets or their zebra crossings
+      if (Math.abs(((z - TOWN.z0 + BLOCK / 2) % BLOCK) - BLOCK / 2) < STREET / 2 + 5) continue
       for (const side of [-1, 1]) {
         const x = bx + side * (STREET / 2 + 1.2)
         if ((x / (GROUNDS.rx + 20)) ** 2 + (z / (GROUNDS.rz + 20)) ** 2 < 1) continue

@@ -1,9 +1,13 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { useTexture } from '@react-three/drei'
+import { groundMaterial } from '../shared/groundTexture'
 import { GROUNDS, STANDS } from './layout'
 
 // grassy speedway grounds inside the town, with a low wall around them
 export function Grounds() {
+  const turf = useTexture('/models/town/grass.jpg')
+  const grass = useMemo(() => groundMaterial(turf, { size: 11, color: '#f4ffd2' }), [turf])
   const wall = useMemo(() => {
     const ring = new THREE.Shape()
     ring.absellipse(0, 0, GROUNDS.rx + 1.2, GROUNDS.rz + 1.2, 0, Math.PI * 2)
@@ -14,9 +18,8 @@ export function Grounds() {
   }, [])
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.03} scale={[GROUNDS.rx, GROUNDS.rz, 1]} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.03} scale={[GROUNDS.rx, GROUNDS.rz, 1]} material={grass} receiveShadow>
         <circleGeometry args={[1, 96]} />
-        <meshStandardMaterial color="#6fae45" roughness={1} />
       </mesh>
       <mesh geometry={wall} castShadow receiveShadow>
         <meshStandardMaterial color="#e8e2d6" roughness={0.9} />

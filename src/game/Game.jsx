@@ -10,6 +10,7 @@ const WORLDS = {
   island: lazy(() => import('../island/Island')),
   town: lazy(() => import('../town/Town')),
   night: lazy(() => import('../night/NightCity')),
+  mini: lazy(() => import('../mini/MiniRaceway')),
 }
 
 // dev-only demo lap (never part of the production build)
@@ -28,7 +29,7 @@ function CameraBounds({ bounds }) {
     const m = bounds.margin ?? 0
     camera.position.x = Math.min(bounds.x1 + m, Math.max(bounds.x0 - m, camera.position.x))
     camera.position.z = Math.min(bounds.z1 + m, Math.max(bounds.z0 - m, camera.position.z))
-    camera.position.y = Math.max(bounds.minY ?? 2, camera.position.y)
+    camera.position.y = Math.min(bounds.maxY ?? Infinity, Math.max(bounds.minY ?? 2, camera.position.y))
   })
   return null
 }

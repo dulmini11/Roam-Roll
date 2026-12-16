@@ -1,5 +1,5 @@
 // Real in-game renders for the open locations; illustrated SVGs for the ones still to come
-const PHOTOS = { village: '/thumbs/village.jpg', island: '/thumbs/island.jpg', town: '/thumbs/town.jpg', night: '/thumbs/night.jpg', mini: '/thumbs/mini.jpg' }
+const PHOTOS = { village: '/thumbs/village.jpg', island: '/thumbs/island.jpg', town: '/thumbs/town.jpg', night: '/thumbs/night.jpg', mini: '/thumbs/mini.jpg', miami: '/thumbs/miami.jpg' }
 
 export default function LocationArt({ kind }) {
   if (PHOTOS[kind]) return <img className={`loc-art loc-photo art-${kind}`} src={PHOTOS[kind]} alt="" loading="lazy" decoding="async" />

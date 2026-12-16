@@ -6,6 +6,7 @@ import { circuit } from '../island/layout'
 import { track as townTrack } from '../town/layout'
 import { track as nightTrack } from '../night/layout'
 import { track as miniTrack } from '../mini/layout'
+import { track as miamiTrack } from '../miami/layout'
 
 /*
  * Dev-only "demo lap": the camera of a car lapping the track — low, just behind the racing line,
@@ -19,6 +20,7 @@ const LAPS = {
   town: { curve: townTrack, speed: 30, start: 0.04, lift: 0.1 },
   night: { curve: nightTrack, speed: 28, start: 0.955, lift: 0.1 },
   mini: { curve: miniTrack, speed: 44, start: 0.485, lift: 0.1 },
+  miami: { curve: miamiTrack, speed: 42, start: 0.99, lift: 0.1 },
 }
 
 export default function DemoLap({ world }) {

@@ -11,6 +11,7 @@ const WORLDS = {
   town: lazy(() => import('../town/Town')),
   night: lazy(() => import('../night/NightCity')),
   mini: lazy(() => import('../mini/MiniRaceway')),
+  miami: lazy(() => import('../miami/Miami')),
 }
 
 // dev-only demo lap (never part of the production build)

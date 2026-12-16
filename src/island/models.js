@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import { softLeaves } from '../shared/softLeaves'
 import { carPackVariants, meshesUnder, bakeParts, normalizeParts, variantsFromChildren } from '../shared/kit'
 
 const URL = {
@@ -19,6 +20,8 @@ function fixTreeMaterials(parts) {
       m.emissive.set(0x000000) // some leaves glow grey-white otherwise
       m.emissiveMap = null
     }
+    m.color.setRGB(1.25, 1.9, 1) // the leaf pictures are brownish: lift them to a fresh green
+    softLeaves(m, 0.6)
     m.needsUpdate = true
   }
   return parts

@@ -39,6 +39,19 @@ function City() {
     a.emissiveMap = a.map
     a.emissiveIntensity = 0.8
     a.depthWrite = false
+    // flags: show the lettering the right way round from behind too (each picture sits in its own cell)
+    materials.flag.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `vec2 flagUv = vMapUv;
+        if (!gl_FrontFacing) {
+          float w = 320.0 / 1152.0;
+          flagUv.x = flagUv.x < 2.0 * w ? (2.0 * floor(flagUv.x / w) + 1.0) * w - flagUv.x : 1.0 + 2.0 * w - flagUv.x;
+        }
+        diffuseColor *= texture2D(map, flagUv);`
+      )
+    }
+    materials.flag.needsUpdate = true
     const o = materials.ocean
     o.roughness = 0.35
     o.color.set('#8fc6d8')

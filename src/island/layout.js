@@ -205,6 +205,35 @@ export function forestSpots(seed = 3) {
   return spots
 }
 
+/** Coconut palms: all along the coast, round the ponds and in a loose row beside the track */
+export function palmSpots(seed = 27) {
+  const rand = seededRandom(seed)
+  const spots = []
+  const tryAdd = (x, z, gap, opts) => {
+    if (!isFree(x, z, opts)) return
+    if (spots.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < gap * gap)) return
+    spots.push({ x, z, rot: rand() * Math.PI * 2, scale: 1.15 + rand() * 0.5, tall: rand() < 0.7 })
+  }
+  for (const [x, z] of coastline(0, 200)) {
+    const k = 1 - (5 + rand() * 9) / Math.hypot(x - ISLAND.cx, z - ISLAND.cz)
+    tryAdd(ISLAND.cx + (x - ISLAND.cx) * k, ISLAND.cz + (z - ISLAND.cz) * k, 7, { coast: 2, road: 13, pad: 3 })
+  }
+  for (const l of PONDS)
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + rand() * 0.4
+      tryAdd(l.x + Math.cos(a) * (l.rx + 5), l.z + Math.sin(a) * (l.rz + 5), 5, { road: 13, pad: 3.5 })
+    }
+  const len = circuit.getLength()
+  for (let m = 0; m < len; m += 20)
+    for (const side of [1, -1]) {
+      const p = circuit.getPointAt(m / len)
+      const t = circuit.getTangentAt(m / len)
+      const off = (17 + rand() * 3) * side
+      tryAdd(p.x - t.z * off, p.z + t.x * off, 9, { road: 15 })
+    }
+  return spots
+}
+
 // scatter for small props (bushes, rocks, flowers)
 export function scatterFree(count, seed, opts) {
   const rand = seededRandom(seed)

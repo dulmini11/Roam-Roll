@@ -5,27 +5,29 @@ import Circuit from './Circuit'
 import Structures from './Structures'
 import Balloons from './Balloons'
 import Grass from './Grass'
-import { forestSpots, palmSpots, scatterFree } from './layout'
+import { forestSpots, groveSpots, palmSpots, scatterFree } from './layout'
 import { Bushes, Rocks, Flowers } from '../world/Props'
 import Palms from './Palms'
 import { GlbTrees, GlbClouds } from './GlbNature'
 
 const SKY = '#8fd3f5'
 
-// Location 02: a winding race circuit on a forested island in the sea
+// Location 03: a winding race circuit on a forested island in the sea
 export default function Island() {
   const nature = useMemo(
     () => {
       const palms = palmSpots()
       // the other trees make room for the palms
       const clear = (t) => palms.every((p) => (p.x - t.x) ** 2 + (p.z - t.z) ** 2 > 36)
+      const trees = [
+        ...forestSpots(3),
+        // some loners in open fields
+        ...scatterFree(50, 8, { road: 18 }).map((t) => ({ ...t, size: 0.4 + t.s * 1.2 })),
+      ].filter(clear)
+      const groves = groveSpots([...palms, ...trees])
       return {
-        palms,
-        trees: [
-          ...forestSpots(3),
-          // some loners in open fields
-          ...scatterFree(50, 8, { road: 18 }).map((t) => ({ ...t, size: 0.4 + t.s * 1.2 })),
-        ].filter(clear),
+        palms: [...palms, ...groves.palms],
+        trees: [...trees, ...groves.trees],
         bushes: scatterFree(260, 12, { road: 9, pad: 3 }),
         rocks: scatterFree(60, 14, { road: 9, coast: 6 }),
         flowers: scatterFree(500, 15, { road: 8, pad: 2 }),

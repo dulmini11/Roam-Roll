@@ -234,6 +234,37 @@ export function palmSpots(seed = 27) {
   return spots
 }
 
+/**
+ * Extra groves that fill the open lawns: mixed clumps of leafy trees and coconut palms.
+ * taken: trees already planted. Only light tree models (r ≥ 0.2), so they cost little to draw.
+ */
+export function groveSpots(taken, seed = 41) {
+  const rand = seededRandom(seed)
+  const all = [...taken]
+  const trees = []
+  const palms = []
+  const free = (x, z, gap) => isFree(x, z, { coast: 10, road: 17 }) && all.every((t) => (t.x - x) ** 2 + (t.z - z) ** 2 > gap * gap)
+  for (let g = 0; g < 320; g++) {
+    const cx = ISLAND.cx + (rand() * 2 - 1) * ISLAND.a * 0.95
+    const cz = ISLAND.cz + (rand() * 2 - 1) * ISLAND.b * 0.95
+    const palmy = rand() < 0.35
+    const n = palmy ? 3 + Math.floor(rand() * 3) : 5 + Math.floor(rand() * 6)
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2
+      const d = Math.sqrt(rand()) * (palmy ? 12 : 20)
+      const x = cx + Math.cos(a) * d
+      const z = cz + Math.sin(a) * d
+      if (!free(x, z, palmy ? 5.5 : 5)) continue
+      const spot = palmy
+        ? { x, z, rot: rand() * Math.PI * 2, scale: 1 + rand() * 0.6, tall: rand() < 0.7 }
+        : { x, z, r: 0.2 + rand() * 0.8, s: rand(), size: 0.7 + rand() * 1.1 }
+      all.push(spot)
+      ;(palmy ? palms : trees).push(spot)
+    }
+  }
+  return { trees, palms }
+}
+
 // scatter for small props (bushes, rocks, flowers)
 export function scatterFree(count, seed, opts) {
   const rand = seededRandom(seed)

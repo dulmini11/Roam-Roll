@@ -13,8 +13,27 @@ export const LOCATIONS = [
     view: { camera: [90, 75, 110], maxDistance: 260, far: 1000, sky: '#bfe3f0' },
   },
   {
-    id: 'island',
+    id: 'mini',
     number: '02',
+    name: 'Mini Raceway',
+    tagline: 'A slot-car track with glowing blue edges, flyovers, an underpass and a spiral round a giant wheel.',
+    tags: ['Slot track', 'Tabletop', 'Night'],
+    available: true,
+    art: 'mini',
+    world: 'mini',
+    // camera stays inside the room
+    view: {
+      camera: [-112, 122, 268],
+      target: [4, 0, 28],
+      maxDistance: 360,
+      far: 1800,
+      sky: '#05070a',
+      bounds: { x0: -120, x1: 120, z0: -180, z1: 180, margin: 215, minY: 4, maxY: 170 },
+    },
+  },
+  {
+    id: 'island',
+    number: '03',
     name: 'Island Circuit',
     tagline: 'A winding race circuit on a forested island, with sandy cliffs, the sea and hot-air balloons.',
     tags: ['Race circuit', 'Island', 'Sunny'],
@@ -25,7 +44,7 @@ export const LOCATIONS = [
   },
   {
     id: 'town',
-    number: '03',
+    number: '04',
     name: 'Downtown Speedway',
     tagline: 'A big oval and a twisty infield in one lap, right in the middle of a busy town.',
     tags: ['Roval', 'Town', 'Day'],
@@ -43,7 +62,7 @@ export const LOCATIONS = [
   },
   {
     id: 'night',
-    number: '04',
+    number: '05',
     name: 'Neon Nights',
     tagline: 'A night street race through a glowing city — tight corners, walls and neon everywhere.',
     tags: ['Street circuit', 'City', 'Night'],
@@ -57,25 +76,6 @@ export const LOCATIONS = [
       far: 1600,
       sky: '#060a17',
       bounds: { x0: -380, x1: 330, z0: -320, z1: 300, margin: 40, minY: 4 },
-    },
-  },
-  {
-    id: 'mini',
-    number: '05',
-    name: 'Mini Raceway',
-    tagline: 'A slot-car track with glowing blue edges, flyovers, an underpass and a spiral round a giant wheel.',
-    tags: ['Slot track', 'Tabletop', 'Night'],
-    available: true,
-    art: 'mini',
-    world: 'mini',
-    // camera stays inside the room
-    view: {
-      camera: [-112, 122, 268],
-      target: [4, 0, 28],
-      maxDistance: 360,
-      far: 1800,
-      sky: '#05070a',
-      bounds: { x0: -120, x1: 120, z0: -180, z1: 180, margin: 215, minY: 4, maxY: 170 },
     },
   },
   {

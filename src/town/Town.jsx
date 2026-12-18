@@ -11,7 +11,7 @@ import { distanceToTrack, inGrounds, parks, streetSpots, STANDS } from './layout
 const SKY = '#b7d7ea'
 const trackClear = (x, z) => distanceToTrack(x, z) > 12
 
-// Location 03: a roval speedway in the middle of a town (buildings and ground textures: public/models/town)
+// Location 04: a roval speedway in the middle of a town (buildings and ground textures: public/models/town)
 export default function Town() {
   const trees = useMemo(() => {
     const rand = seededRandom(31)

@@ -63,7 +63,7 @@ function Streets() {
   )
 }
 
-// Location 04: night street circuit through a city — your building models, glowing at night
+// Location 05: night street circuit through a city — your building models, glowing at night
 export default function NightCity() {
   return (
     <>

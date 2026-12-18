@@ -9,7 +9,7 @@ import Scenery from './Scenery'
 import MiniCars from './MiniCars'
 import Room from './Room'
 
-// Location 05: a slot-car track on a neon-edged table in a dark room, everything toy sized
+// Location 02: a slot-car track on a neon-edged table in a dark room, everything toy sized
 export default function MiniRaceway() {
   return (
     <>

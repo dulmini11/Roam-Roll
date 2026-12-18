@@ -16,11 +16,46 @@ import { track as miamiTrack } from '../miami/layout'
 
 const LAPS = {
   village: { curve: roadCurve, speed: 16, start: 0.02, lift: 0.12 },
-  island: { curve: circuit, speed: 30, start: 0.17, lift: 0.1 },
+  // a drone flight: swoop down to the road, race under the bridge, then climb to show the island
+  // flight: [seconds, metres above the road]
+  island: { curve: circuit, speed: 46, start: 0.085, flight: [[0, 30], [2.4, 2.6], [5.4, 2.4], [9, 44]] },
   town: { curve: townTrack, speed: 30, start: 0.04, lift: 0.1 },
   night: { curve: nightTrack, speed: 28, start: 0.955, lift: 0.1 },
   mini: { curve: miniTrack, speed: 44, start: 0.485, lift: 0.1 },
   miami: { curve: miamiTrack, speed: 42, start: 0.99, lift: 0.1 },
+}
+
+const UP = new THREE.Vector3(0, 1, 0)
+
+// height above the road at a moment, easing between the flight's keys
+function flightHeight(keys, secs) {
+  const i = Math.max(1, keys.findIndex(([t]) => t >= secs))
+  if (secs >= keys[keys.length - 1][0]) return keys[keys.length - 1][1]
+  const [t0, h0] = keys[i - 1]
+  const [t1, h1] = keys[i]
+  return THREE.MathUtils.lerp(h0, h1, THREE.MathUtils.smootherstep(secs, t0, t1))
+}
+
+// the road's centre line, averaged over a stretch so the drone cuts corners softly
+function smoothPoint(curve, u, half) {
+  const p = new THREE.Vector3()
+  for (let k = -4; k <= 4; k++) p.add(curve.getPointAt((((u + (k / 4) * half) % 1) + 1) % 1))
+  return p.divideScalar(9)
+}
+
+function fly(camera, lap, length, secs) {
+  const u = lap.start + (secs * lap.speed) / length
+  const h = flightHeight(lap.flight, secs)
+  const p = smoothPoint(lap.curve, u, 9 / length)
+  const ahead = smoothPoint(lap.curve, u + (24 + h * 0.9) / length, 12 / length)
+  const far = smoothPoint(lap.curve, u + (60 + h) / length, 12 / length)
+  camera.position.set(p.x, p.y + h, p.z)
+  camera.up.copy(UP)
+  camera.lookAt(ahead.x, ahead.y + 2, ahead.z)
+  // lean into the corners
+  const a = Math.atan2(ahead.x - p.x, ahead.z - p.z)
+  const b = Math.atan2(far.x - p.x, far.z - p.z)
+  camera.rotateZ(THREE.MathUtils.clamp(Math.atan2(Math.sin(b - a), Math.cos(b - a)) * 0.35, -0.2, 0.2))
 }
 
 export default function DemoLap({ world }) {
@@ -35,6 +70,7 @@ export default function DemoLap({ world }) {
   useFrame(() => {
     // the recorder can step a fixed clock (window.__demoClock, seconds) so clips come out smooth
     const secs = window.__demoClock ?? (performance.now() - t0.current) / 1000
+    if (lap.flight) return fly(camera, lap, length, secs)
     const u = (lap.start + (secs * lap.speed) / length) % 1
     const p = lap.curve.getPointAt(u)
     const t = lap.curve.getTangentAt(u)

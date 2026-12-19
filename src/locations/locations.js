@@ -70,8 +70,8 @@ export const LOCATIONS = [
     art: 'night',
     world: 'night',
     view: {
-      camera: [80, 80, 215],
-      target: [120, 0, 130],
+      camera: [130, 24, 144],
+      target: [20, 8, 143],
       maxDistance: 360,
       far: 1600,
       sky: '#060a17',

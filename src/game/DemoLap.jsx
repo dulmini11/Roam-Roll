@@ -20,7 +20,8 @@ const LAPS = {
   // flight: [seconds, metres above the road]
   island: { curve: circuit, speed: 46, start: 0.085, flight: [[0, 30], [2.4, 2.6], [5.4, 2.4], [9, 44]] },
   town: { curve: townTrack, speed: 30, start: 0.04, lift: 0.1 },
-  night: { curve: nightTrack, speed: 28, start: 0.955, lift: 0.1 },
+  // above the street lamps, looking up a little so the big banners are in view
+  night: { curve: nightTrack, speed: 30, start: 0.945, flight: [[0, 5.5], [8, 8.5]], lookUp: 9 },
   mini: { curve: miniTrack, speed: 44, start: 0.485, lift: 0.1 },
   miami: { curve: miamiTrack, speed: 42, start: 0.99, lift: 0.1 },
 }
@@ -51,7 +52,7 @@ function fly(camera, lap, length, secs) {
   const far = smoothPoint(lap.curve, u + (60 + h) / length, 12 / length)
   camera.position.set(p.x, p.y + h, p.z)
   camera.up.copy(UP)
-  camera.lookAt(ahead.x, ahead.y + 2, ahead.z)
+  camera.lookAt(ahead.x, ahead.y + (lap.lookUp ?? 2), ahead.z)
   // lean into the corners
   const a = Math.atan2(ahead.x - p.x, ahead.z - p.z)
   const b = Math.atan2(far.x - p.x, far.z - p.z)

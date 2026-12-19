@@ -4,66 +4,35 @@ import { useTexture } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Instances } from './Billboards'
 import { lots } from './layout'
+import { SHOP, SIGN, SIDES, box, emptyOut, roof, shopRow, storeys } from './facades'
+import { useNightMaterials } from './RealBuildings'
+import { seededRandom } from '../world/track'
 
 /*
  * Tall buildings beside the track with one giant ad covering the front wall (like a building-wrap ad):
- * glowing gold frame round the ad, lit shopfronts along the street, lit windows on the sides.
+ * glowing gold frame round the ad, and the same realistic walls, windows and shops as the other buildings.
  * The front faces local -z, the same way the offices are turned to the street.
  */
 
 const ASPECT = { beauty: 600 / 1100, mix: 0.62, burger: 0.53, popsicle: 0.46 } // ad width / height
-const SHOPS = 6 // height of the shop floor under the ad
-
-function windowsTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = '#23252d'
-  ctx.fillRect(0, 0, 128, 128)
-  for (let y = 0; y < 4; y++)
-    for (let x = 0; x < 4; x++) {
-      const lit = (x * 7 + y * 3) % 5 < 2
-      ctx.fillStyle = lit ? '#ffcf8a' : '#11141c'
-      ctx.fillRect(x * 32 + 7, y * 32 + 9, 18, 15)
-    }
-  const t = new THREE.CanvasTexture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
-function shopsTexture() {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 64
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = '#121318'
-  ctx.fillRect(0, 0, 512, 64)
-  const signs = ['#ff3b5c', '#ffb703', '#00e5ff', '#ff3b5c']
-  for (let k = 0; k < 4; k++) {
-    const x = 10 + k * 126
-    ctx.fillStyle = signs[k]
-    ctx.fillRect(x, 6, 106, 9) // shop sign
-    ctx.fillStyle = '#ffe2b0'
-    ctx.fillRect(x, 22, 106, 38) // lit window
-    ctx.fillStyle = '#2a2018'
-    ctx.fillRect(x + 50, 22, 6, 38)
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
+const SHOPS = 6.4 // height of the shop floor under the ad
+const WALLS = { beauty: 'marble', mix: 'sky', burger: 'luxe', popsicle: 'sky' } // building front behind each ad
 
 function buildMural(ad, B) {
   const mw = B - 2
   const mh = mw / ASPECT[ad]
   const H = SHOPS + mh + 2
-  const front = -B / 2 - 0.03
+  const front = -B / 2 - 0.12
   const cy = SHOPS + mh / 2
-  const body = new THREE.BoxGeometry(B, H, B).translate(0, H / 2, 0)
-  // stretch the window texture so each tile is about 4 m
-  const uv = body.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (B / 4), uv.getY(i) * (i < 8 || i >= 16 ? H / 4 : B / 4))
+  const out = emptyOut()
+  const rand = seededRandom(ad.length * 17)
+  box(out.concrete, 0, 0, B / 2, B / 2, 0, SHOP + SIGN)
+  box(out.concrete, 0, 0, B / 2 + 0.3, B / 2 + 0.3, SHOP + SIGN, SHOP + SIGN + 0.3)
+  for (const side of SIDES) shopRow(out, 0, 0, B / 2, side, rand)
+  const top = storeys(out, WALLS[ad], 0, 0, B / 2, SHOP + SIGN + 0.3, H, rand)
+  roof(out, 0, 0, B / 2, Math.max(top, H), rand)
+  box(out.concrete, 0, 0, B / 2 - 0.05, B / 2 - 0.05, top - 0.5, Math.max(top, H)) // fills up to the roof
+  const body = { walls: out.facades[WALLS[ad]].geometry(), concrete: out.concrete.geometry(), led: out.led.geometry(), shops: out.shops.geometry(), signs: out.signs.geometry() }
   const screen = new THREE.PlaneGeometry(mw, mh).rotateY(Math.PI).translate(0, cy, front)
   const t = 0.35
   const frame = mergeGeometries(
@@ -74,28 +43,26 @@ function buildMural(ad, B) {
       new THREE.BoxGeometry(t, mh, t).translate(-mw / 2 - t / 2, cy, front),
     ].map((g) => g.toNonIndexed())
   )
-  const shops = new THREE.PlaneGeometry(B - 1, SHOPS - 1.5).rotateY(Math.PI).translate(0, (SHOPS - 1.5) / 2 + 0.3, front)
-  return { body, screen, frame, shops }
+  return { body, screen, frame }
 }
 
-function Mural({ ad, items, B, windows, shops }) {
+function Mural({ ad, items, B, mats }) {
   const map = useTexture(`/models/night/ads/${ad}.jpg`)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 8
   const g = useMemo(() => buildMural(ad, B), [ad, B])
   return (
     <>
-      <Instances geometry={g.body} items={items} castShadow receiveShadow>
-        <meshStandardMaterial map={windows} emissiveMap={windows} emissive="#ffffff" emissiveIntensity={0.55} roughness={0.8} />
-      </Instances>
+      {Object.entries(g.body).map(([part, geometry]) => (
+        <Instances key={part} geometry={geometry} items={items} castShadow={part === 'walls'} receiveShadow={part === 'walls'}>
+          <primitive object={part === 'walls' ? mats.walls[WALLS[ad]] : mats[part]} attach="material" />
+        </Instances>
+      ))}
       <Instances geometry={g.screen} items={items}>
         <meshBasicMaterial map={map} color="#dcdcdc" toneMapped={false} />
       </Instances>
       <Instances geometry={g.frame} items={items}>
         <meshBasicMaterial color="#ffd89a" toneMapped={false} />
-      </Instances>
-      <Instances geometry={g.shops} items={items}>
-        <meshBasicMaterial map={shops} toneMapped={false} />
       </Instances>
     </>
   )
@@ -113,7 +80,6 @@ export default function Murals() {
     }
     return { groups: [...m], B }
   }, [])
-  const windows = useMemo(windowsTexture, [])
-  const shops = useMemo(shopsTexture, [])
-  return groups.map(([ad, items]) => <Mural key={ad} ad={ad} items={items} B={B} windows={windows} shops={shops} />)
+  const mats = useNightMaterials()
+  return groups.map(([ad, items]) => <Mural key={ad} ad={ad} items={items} B={B} mats={mats} />)
 }

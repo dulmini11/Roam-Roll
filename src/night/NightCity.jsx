@@ -7,6 +7,7 @@ import Buildings from './Buildings'
 import RealBuildings from './RealBuildings'
 import Billboards from './Billboards'
 import Murals from './Murals'
+import SideBanners from './SideBanners'
 import LedPillars from './LedPillars'
 import NeonModels from './NeonModels'
 import { CITY, BLOCK, STREET } from './layout'
@@ -102,6 +103,7 @@ export default function NightCity() {
       </Suspense>
       <Suspense fallback={null}>
         <Murals />
+        <SideBanners />
         <LedPillars />
       </Suspense>
       <Suspense fallback={null}>

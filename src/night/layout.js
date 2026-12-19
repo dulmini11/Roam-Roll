@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { seededRandom } from '../world/track'
+import { facadeFor } from './facades'
 
 /*
  * Neon Nights (x = east, z = south): a night street circuit through a city grid.
@@ -106,6 +107,13 @@ export function lots(seed = 6) {
   let flip = 0
   for (const l of out)
     if (l.kind === 'tower' && flip++ % 2 && (used.office = (used.office ?? 0) + 1) <= caps.office) l.kind = 'office'
+  // realistic buildings take over everywhere, except the murals and some of the lit towers in the skyline
+  let towers = 0
+  for (const l of out) {
+    if (l.kind.startsWith('mural:')) continue
+    if (l.kind === 'tower' && l.near >= 70 && towers++ % 3 === 0) continue
+    l.kind = `real:${facadeFor(l.near, l.r)}`
+  }
   return out
 }
 

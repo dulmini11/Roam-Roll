@@ -4,6 +4,7 @@ import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import StaticShadows from '../shared/StaticShadows'
 import NightTrack from './NightTrack'
 import Buildings from './Buildings'
+import RealBuildings from './RealBuildings'
 import Billboards from './Billboards'
 import Murals from './Murals'
 import LedPillars from './LedPillars'
@@ -104,6 +105,7 @@ export default function NightCity() {
         <LedPillars />
       </Suspense>
       <Suspense fallback={null}>
+        <RealBuildings />
         <Buildings />
       </Suspense>
 

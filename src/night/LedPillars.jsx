@@ -15,7 +15,7 @@ const W = 3 // pillar width
 const BASE = 1.6
 const SCREEN = 7.5
 const CAP = 1
-const ADS = { beauty: 600 / 1100, popsicle: 0.46, mix: 0.62, burger: 0.53, tea: 0.95 } // width / height
+const ADS = { beauty: 600 / 1100, popsicle: 0.46, immersive: 0.62, burger: 0.53, tea: 0.95 } // width / height
 
 function useSpots() {
   return useMemo(() => {
@@ -54,7 +54,7 @@ function Faces({ ad, items }) {
     const t = base.clone()
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 8
-    const rx = ad === 'mix' ? 0.85 : Math.min(1, W / SCREEN / ADS[ad]) // keep the MixMaster name whole
+    const rx = ad === 'immersive' ? 0.85 : Math.min(1, W / SCREEN / ADS[ad]) // keep the React Immersive name whole
     t.repeat.set(rx, 1)
     t.offset.set((1 - rx) / 2, 0)
     t.needsUpdate = true

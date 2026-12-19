@@ -14,9 +14,9 @@ import { seededRandom } from '../world/track'
  * The front faces local -z, the same way the offices are turned to the street.
  */
 
-const ASPECT = { beauty: 600 / 1100, mix: 0.62, burger: 0.53, popsicle: 0.46 } // ad width / height
+const ASPECT = { beauty: 600 / 1100, immersive: 0.62, burger: 0.53, popsicle: 0.46 } // ad width / height
 const SHOPS = 6.4 // height of the shop floor under the ad
-const WALLS = { beauty: 'marble', mix: 'sky', burger: 'luxe', popsicle: 'sky' } // building front behind each ad
+const WALLS = { beauty: 'marble', immersive: 'sky', burger: 'luxe', popsicle: 'sky' } // building front behind each ad
 
 function buildMural(ad, B) {
   const mw = B - 2

@@ -20,7 +20,7 @@ const WALL = 11.4 // distance from the track centre to the building fronts
 
 const WORDS = ['HOTEL', 'BAR', 'DINER', 'MOTEL', 'PIZZA', 'CLUB', 'ARCADE', 'COFFEE', 'OPEN', 'CINEMA', 'NOODLE', 'DANCE']
 const NEON = ['#ff2e88', '#00e5ff', '#ffb703', '#a855f7', '#22ff88', '#ff4d4d']
-const BOX_ADS = { popsicle: 0.46, mix: 0.62, burger: 0.53, beauty: 600 / 1100 } // tall ads only: width / height
+const BOX_ADS = { popsicle: 0.46, immersive: 0.62, burger: 0.53, beauty: 600 / 1100 } // tall ads only: width / height
 
 const BLADE = { h: 6.4, p: 2.6, t: 0.45, y0: 3.8 } // neon blade: height, how far it sticks out, thickness, bottom
 const BOX = { h: 8.5, t: 0.7, y0: 3.6 } // ad lightbox: big, so it reads from far down the road

@@ -117,10 +117,10 @@ export function lots(seed = 6) {
   return out
 }
 
-export const MURAL_ADS = ['beauty', 'mix', 'beauty', 'burger', 'beauty', 'popsicle']
+export const MURAL_ADS = ['beauty', 'immersive', 'beauty', 'burger', 'beauty', 'popsicle']
 
 // Billboards: the ads, each three times, all on one side of the track (the left), on straights between the lamps
-export const ADS = ['popsicle', 'tea', 'code', 'mix', 'react', 'burger', 'drink']
+export const ADS = ['popsicle', 'tea', 'code', 'immersive', 'react', 'burger', 'drink']
 export function billboardSpots(s) {
   const straight = (i) => {
     for (let k = -10; k <= 10; k++) if (Math.abs(s.curv[(i + k + s.n) % s.n]) > 0.004) return false

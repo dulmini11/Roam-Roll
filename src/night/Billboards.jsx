@@ -35,7 +35,7 @@ function spotLamps(n, w, top, frame, glow) {
 const STYLES = {
   popsicle: { w: 5, h: 10.8, bottom: 2.6, light: '#1fd6d9' },
   tea: { w: 9, h: 9.4, bottom: 6, light: '#3fd04c' },
-  mix: { w: 6, h: 9.7, bottom: 5, light: '#8a5cff' },
+  immersive: { w: 6, h: 9.7, bottom: 5, light: '#22d8f0' },
   react: { w: 14, h: 7.2, bottom: 6.5, light: '#4d7bff' },
   burger: { w: 5, h: 9.4, bottom: 2, light: '#ff9a2e' },
   drink: { w: 13, h: 7.6, bottom: 6.5, light: '#ff3b2e' },
@@ -62,7 +62,7 @@ function buildStyle(ad) {
     frame.push(box(1.7, bottom - 0.6, 1.2, 0, (bottom - 0.6) / 2, 0), box(3, 0.9, 2.2, 0, 0.45, 0))
     frame.push(...ladder(-w / 2 - 0.55, 0.9, top, 0))
     spotLamps(3, w, top, frame, glow)
-  } else if (ad === 'mix') {
+  } else if (ad === 'immersive') {
     // pole sign with a light bar along the top
     frame.push(box(w + 0.5, h + 0.5, 0.6, 0, cy, 0), box(w + 0.6, 0.32, 0.6, 0, top + 0.75, 0.55))
     frame.push(box(0.1, 0.8, 0.1, -w / 3, top + 0.4, 0.3), box(0.1, 0.8, 0.1, w / 3, top + 0.4, 0.3))

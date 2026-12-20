@@ -256,8 +256,73 @@ function useWindMaterial(texture) {
   return material
 }
 
-export function LeafyTrees({ spots, keepClear = villageClear }) {
-  const leafRef = useRef()
+// Level of detail for leaves: [up to this many metres away, share of leaves drawn, leaf size]
+// Far trees use fewer, bigger leaves, which look the same from there and cost far less
+const LEAF_LEVELS = [
+  [12, 1, 1],
+  [24, 0.75, 1.15],
+  [48, 0.3, 1.8],
+  [90, 0.15, 2.5],
+  [Infinity, 0.085, 3.1],
+]
+const LEAF_TILE = 22 // metres: leaves are split into map squares so the ones off screen are skipped
+
+function Leaves({ leaves, material, lod }) {
+  const group = useRef()
+  const geos = useMemo(() => LEAF_LEVELS.map(([, , size]) => new THREE.PlaneGeometry(size, size)), [])
+  const tiles = useMemo(() => {
+    const map = new Map()
+    for (const l of leaves) {
+      const e = l.m.elements
+      const key = `${Math.floor(e[12] / LEAF_TILE)},${Math.floor(e[14] / LEAF_TILE)}`
+      if (!map.has(key)) map.set(key, [])
+      map.get(key).push(l)
+    }
+    // shuffled, so drawing only the first part of a tile thins every tree in it evenly
+    const rand = seededRandom(3)
+    for (const t of map.values())
+      for (let i = t.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1))
+        ;[t[i], t[j]] = [t[j], t[i]]
+      }
+    return [...map.values()]
+  }, [leaves])
+
+  useLayoutEffect(() => {
+    group.current.children.forEach((mesh, k) => {
+      tiles[k].forEach((l, i) => {
+        mesh.setMatrixAt(i, l.m)
+        mesh.setColorAt(i, l.c)
+      })
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.instanceColor.needsUpdate = true
+      mesh.computeBoundingSphere()
+    })
+  }, [tiles])
+
+  useFrame(({ camera }) => {
+    if (!lod) return
+    group.current.children.forEach((mesh, k) => {
+      const s = mesh.boundingSphere
+      if (!s) return
+      const d = camera.position.distanceTo(s.center) - s.radius * 0.6
+      const level = LEAF_LEVELS.findIndex(([far]) => d < far)
+      mesh.geometry = geos[level]
+      mesh.count = Math.ceil(tiles[k].length * LEAF_LEVELS[level][1])
+    })
+  })
+
+  return (
+    <group ref={group}>
+      {tiles.map((t, k) => (
+        <instancedMesh key={k} args={[geos[0], material, t.length]} receiveShadow />
+      ))}
+    </group>
+  )
+}
+
+/** `lod`: thin out the leaves of far trees (for locations seen from the road) */
+export function LeafyTrees({ spots, keepClear = villageClear, lod = false }) {
   const woodRef = useRef()
   const fallenRef = useRef()
   const coreRef = useRef()
@@ -266,25 +331,20 @@ export function LeafyTrees({ spots, keepClear = villageClear }) {
   const forest = useMemo(() => buildForest(spots, keepClear), [spots, keepClear])
   const leafMat = useWindMaterial(texture)
 
-  const leafGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), [])
   const woodGeo = useMemo(() => new THREE.CylinderGeometry(0.7, 1, 1, 6).translate(0, 0.5, 0), [])
   const woodMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#7a5468', roughness: 0.9, flatShading: true }), [])
   const coreGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), [])
   const coreTexture = useMemo(makeCoreTexture, [])
   // cores are invisible (no colour, no depth) — they only cast the tree's shadow
   const coreMat = useMemo(() => new THREE.MeshLambertMaterial({ map: coreTexture, colorWrite: false, depthWrite: false }), [coreTexture])
+  // the invisible cores are skipped except in the frames that redraw the shadows
+  useFrame(({ gl }) => {
+    coreRef.current.count = !gl.shadowMap.autoUpdate && !gl.shadowMap.needsUpdate ? 0 : forest.cores.length
+  })
   const fallenGeo = useMemo(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), [])
   const fallenMat = useMemo(() => new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.5 }), [texture])
 
   useLayoutEffect(() => {
-    forest.leaves.forEach((l, i) => {
-      leafRef.current.setMatrixAt(i, l.m)
-      leafRef.current.setColorAt(i, l.c)
-    })
-    leafRef.current.instanceMatrix.needsUpdate = true
-    leafRef.current.instanceColor.needsUpdate = true
-    leafRef.current.computeBoundingSphere()
-
     forest.cores.forEach((c, i) => {
       coreRef.current.setMatrixAt(i, c.m)
       coreRef.current.setColorAt(i, c.c)
@@ -313,7 +373,7 @@ export function LeafyTrees({ spots, keepClear = villageClear }) {
 
   return (
     <group>
-      <instancedMesh ref={leafRef} args={[leafGeo, leafMat, forest.leaves.length]} receiveShadow />
+      <Leaves leaves={forest.leaves} material={leafMat} lod={lod} />
       <instancedMesh ref={coreRef} args={[coreGeo, coreMat, forest.cores.length]} castShadow receiveShadow />
       <instancedMesh ref={woodRef} args={[woodGeo, woodMat, forest.wood.length]} castShadow receiveShadow />
       <instancedMesh ref={fallenRef} args={[fallenGeo, fallenMat, forest.fallen.length]} receiveShadow />
@@ -368,14 +428,15 @@ export default function Trees() {
           .filter((t) => !nearBuilding(t.x, t.z, 11) && all.every((o) => Math.hypot(o.x - t.x, o.z - t.z) > 7))
           .slice(0, 40)
           .map((t) => ({ ...t, p: 4 + (Math.floor(t.r * 40) % 4) })),
-      ],
+        // half as many clumps with bigger leaves: looks much the same, and loads far quicker
+      ].map((t) => ({ ...t, density: 0.52, leaf: 1.24 })),
       pine: all.filter((t) => t.r >= 0.8),
     }
   }, [])
 
   return (
     <group>
-      <LeafyTrees spots={leafy} />
+      <LeafyTrees spots={leafy} lod />
     </group>
   )
 }

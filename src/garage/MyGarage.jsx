@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { CARS } from '../shared/cars'
+import { openLocation } from '../locations/locations'
 import { getCarColor, getCarNumber, getSelectedCarId, setCarColor, setCarNumber } from '../shared/selectedCar'
 import { driveSpecs } from '../shared/driving'
 import GarageRoom from './GarageRoom'
@@ -61,7 +62,8 @@ function HudArcs() {
 }
 
 /** "My Garage": the car you picked, parked in a warehouse — look around it and change its colour */
-export default function MyGarage() {
+export default function MyGarage({ locationId }) {
+  const place = openLocation(locationId) // set when the player is on the way to a location
   const car = CARS.find((c) => c.id === getSelectedCarId())
   const [color, setColor] = useState(() => getCarColor(car.id))
   const [spinning, setSpinning] = useState(false)
@@ -118,11 +120,11 @@ export default function MyGarage() {
       <HudArcs />
 
       <header className="mg-top">
-        <a className="mg-back" href="#/garage">
+        <a className="mg-back" href={place ? `#/garage/${place.id}` : '#/garage'}>
           ← Change car
         </a>
-        <a className="btn btn-primary mg-drive" href="#/play">
-          Drive →
+        <a className="btn btn-primary mg-drive" href={place ? `#/play/${place.id}` : '#/play'}>
+          {place ? `Drive in ${place.name} →` : 'Drive →'}
         </a>
       </header>
 

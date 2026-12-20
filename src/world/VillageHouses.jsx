@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import InstancedParts from '../shared/InstancedParts'
+import { CulledParts } from '../shared/InstancedParts'
 import { bakeParts, meshesUnder, normalizeParts } from '../shared/kit'
 import { HOUSE_SPOTS, WELL_SPOTS } from './villageLayout'
 
@@ -19,7 +19,8 @@ const MODELS = {
     },
   },
   wooden: { url: '/models/village/wooden.glb', height: 7.5 },
-  medieval: { url: '/models/village/medieval.glb', height: 11, hide: ['Object_860'] },
+  // medieval_lite: medieval.glb with fewer triangles and smaller textures (made with gltf-transform)
+  medieval: { url: '/models/village/medieval_lite.glb', height: 11, hide: ['Object_860'] },
   well: { url: '/models/village/well.glb', height: 2.6 },
 }
 
@@ -45,6 +46,13 @@ function useKit(kind) {
       } else if (m.vertexColors) {
         m.emissive = new THREE.Color('#2a2420')
       }
+      // "transmission" glass redraws the whole scene every frame it's in view; plain see-through glass is far cheaper
+      if (m.transmission > 0) {
+        m.transmission = 0
+        m.transparent = true
+        m.opacity = Math.min(m.opacity, 0.45)
+        m.depthWrite = false
+      }
       m.needsUpdate = true
     }
     return parts
@@ -53,7 +61,7 @@ function useKit(kind) {
 
 function Kind({ kind, items }) {
   const parts = useKit(kind)
-  return <InstancedParts parts={parts} items={items} />
+  return <CulledParts parts={parts} items={items} radius={MODELS[kind].height * 1.3} />
 }
 
 /** Your house and well models around the village, each copy in a different colour */

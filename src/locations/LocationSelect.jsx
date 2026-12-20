@@ -3,7 +3,7 @@ import LocationArt from './LocationArt'
 import '../landing/landing.css'
 import './locations.css'
 
-// Step 2 after "Play": choose where to drive
+// First step after "Play": choose where to drive (then the car, the garage, and the race)
 export default function LocationSelect() {
   const open = LOCATIONS.filter((l) => l.available).length
 
@@ -29,7 +29,7 @@ export default function LocationSelect() {
             <Tag
               key={l.id}
               className={`pick-card ${l.available ? '' : 'locked'}`}
-              href={l.available ? `#/play/${l.id}` : undefined}
+              href={l.available ? `#/garage/${l.id}` : undefined}
               aria-disabled={!l.available || undefined}
             >
               <LocationArt kind={l.art} />

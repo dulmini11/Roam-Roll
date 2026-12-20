@@ -92,8 +92,7 @@ export default function Landing() {
           Roam?
         </h2>
         <p className="about-text">
-          <span className="drop">N</span>o lap timers yelling at you. Just a living little world, real driving physics and the
-          freedom to go wherever the road — or the grass — takes you.
+          <span className="drop">N</span>o fuel to buy, no rules to learn. Just a living little world, cars that each drive their own way, and a winding road that is always worth one more lap.
         </p>
         <div className="about-cta">
           <h3>Pick a Ride. Pick a Road.</h3>
@@ -179,7 +178,7 @@ export default function Landing() {
             <a
               key={l.id}
               className={`loc-card ${l.available ? '' : 'locked'}`}
-              href={l.available ? `#/play/${l.id}` : undefined}
+              href={l.available ? `#/garage/${l.id}` : undefined}
               aria-disabled={!l.available}
             >
               <LocationArt kind={l.art} />

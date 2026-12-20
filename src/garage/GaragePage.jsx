@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { CARS, CAR_CLASSES } from '../shared/cars'
+import { openLocation } from '../locations/locations'
 import { getSelectedCarId, setSelectedCarId } from '../shared/selectedCar'
 import Showroom from './Showroom'
 import '../landing/landing.css'
@@ -18,7 +19,10 @@ function Loading() {
   )
 }
 
-export default function GaragePage() {
+/** Pick a car. With `locationId` the player is on the way to that location */
+export default function GaragePage({ locationId }) {
+  const place = openLocation(locationId)
+  const garage = place ? `#/my-car/${place.id}` : '#/my-car'
   const [filter, setFilter] = useState('All')
   const list = useMemo(() => (filter === 'All' ? CARS : CARS.filter((c) => c.class === filter)), [filter])
   const [carId, setCarId] = useState(getSelectedCarId)
@@ -58,7 +62,7 @@ export default function GaragePage() {
   const select = () => {
     setSelectedCarId(car.id)
     setSelected(car.id)
-    window.location.hash = '#/my-car'
+    window.location.hash = garage
   }
 
   // keyboard: ← → to move, Enter to select
@@ -108,16 +112,20 @@ export default function GaragePage() {
       <div className="gp-glow" aria-hidden="true" />
 
       <header className="gp-top">
-        <a className="gp-home" href="#/" aria-label="Home">
-          ← Home
+        <a className="gp-home" href={place ? '#/play' : '#/'}>
+          {place ? '← Locations' : '← Home'}
         </a>
         <div className="gp-title">
-          <p className="eyebrow">The Garage · {CARS.length} cars</p>
+          <p className="eyebrow">{place ? `Driving in ${place.name}` : `The Garage · ${CARS.length} cars`}</p>
           <h1>Select your car</h1>
         </div>
-        <a className="btn btn-primary gp-next" href="#/play">
-          Choose location →
-        </a>
+        {place ? (
+          <span />
+        ) : (
+          <a className="btn btn-primary gp-next" href="#/play">
+            Choose location →
+          </a>
+        )}
       </header>
 
       <nav className="gp-filters" aria-label="Car class">
@@ -200,8 +208,8 @@ export default function GaragePage() {
         </dl>
 
         {isSelected ? (
-          <a className="btn btn-ghost gp-select gp-open" href="#/my-car">
-            Open my garage →
+          <a className={`btn ${place ? 'btn-primary' : 'btn-ghost'} gp-select gp-open`} href={garage}>
+            {place ? 'Use this car →' : 'Open my garage →'}
           </a>
         ) : (
           <button className="btn btn-primary gp-select" onClick={select}>

@@ -1,7 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls, useProgress } from '@react-three/drei'
-import { LOCATIONS } from '../locations/locations'
+import { OrbitControls, PerformanceMonitor, useProgress } from '@react-three/drei'
+import { openLocation } from '../locations/locations'
+import { CARS } from '../shared/cars'
+import { getSelectedCarId } from '../shared/selectedCar'
+import DriveHud from '../drive/DriveHud'
 import './game.css'
 
 // Each location's world is its own chunk, downloaded only when opened
@@ -12,6 +15,12 @@ const WORLDS = {
   night: lazy(() => import('../night/NightCity')),
   mini: lazy(() => import('../mini/MiniRaceway')),
   miami: lazy(() => import('../miami/Miami')),
+}
+
+// The locations you can drive in so far: the player's car and the barriers for that track.
+// The others open with a free camera until their driving is added.
+const DRIVES = {
+  village: lazy(() => import('../world/VillageDrive')),
 }
 
 // dev-only demo lap (never part of the production build)
@@ -41,14 +50,48 @@ function WorldReady({ onReady }) {
   return null
 }
 
+// Draws the whole world once, even what's behind the camera, so every model is already on the graphics
+// card. Otherwise each one causes a short freeze the first time it's driven past.
+function warmUp({ gl, scene, advance }) {
+  const culled = []
+  scene.traverse((o) => {
+    if (o.frustumCulled) {
+      o.frustumCulled = false
+      culled.push(o)
+    }
+  })
+  gl.shadowMap.needsUpdate = true // a shadow frame also brings back copies hidden by CulledParts
+  advance(performance.now())
+  // reading a pixel waits for the graphics card to really finish, while the loading screen still shows
+  const ctx = gl.getContext()
+  ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, new Uint8Array(4))
+  for (const o of culled) o.frustumCulled = true
+}
+
+// Downloaded models still take a moment to be built and added. True once nothing new has appeared
+// since the last two checks (and the world has been warmed up).
+function useSettled(store) {
+  const seen = useRef({ count: -1, same: 0 }).current
+  return () => {
+    let count = 0
+    store.current.scene.traverse(() => count++)
+    seen.same = count === seen.count ? seen.same + 1 : 0
+    seen.count = count
+    if (seen.same < 2) return false
+    warmUp(store.current)
+    return true
+  }
+}
+
 // full-screen loading card until the location's models have arrived, then fades away
-function LoadingScreen({ name, world, ready }) {
+function LoadingScreen({ name, world, ready, beforeLeave, onLeave }) {
   const { active, progress } = useProgress()
   const [done, setDone] = useState(false)
   const [started, setStarted] = useState(false)
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
     if (!leaving) return
+    onLeave()
     const t = setTimeout(() => setDone(true), 450) // fade out, then remove
     return () => clearTimeout(t)
   }, [leaving])
@@ -57,7 +100,12 @@ function LoadingScreen({ name, world, ready }) {
     // `ready` covers models that were already loaded on an earlier visit: nothing downloads then
     if ((started || ready) && !active) {
       // models arrive in waves: only finish once nothing has loaded for a moment
-      const t = setTimeout(() => setLeaving(true), 1500)
+      let t
+      const tryLeave = () => {
+        if (beforeLeave()) setLeaving(true)
+        else t = setTimeout(tryLeave, 500)
+      }
+      t = setTimeout(tryLeave, 1500)
       return () => clearTimeout(t)
     }
   }, [active, started, ready])
@@ -87,9 +135,14 @@ function LoadingScreen({ name, world, ready }) {
 }
 
 export default function Game({ locationId }) {
-  const location = LOCATIONS.find((l) => l.id === locationId && l.available)
+  const location = openLocation(locationId)
   const World = location && WORLDS[location.world]
   const [readyId, setReadyId] = useState(null)
+  const [startedId, setStartedId] = useState(null) // the car can move once the loading screen goes
+  // while driving, picture sharpness follows the computer: lower if it can't keep up, higher if it can
+  const [sharp, setSharp] = useState(1)
+  const store = useRef(null)
+  const settled = useSettled(store)
 
   if (!World) {
     return (
@@ -103,25 +156,40 @@ export default function Game({ locationId }) {
   const view = location.view
   // dev only: ?demo drives a car round the track with a chase camera (for filming the loading clips)
   const demo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
+  const Drive = demo ? null : DRIVES[location.world]
+  const free = !demo && !Drive
+  const started = startedId === location.id
 
   return (
     <div className="game-screen" style={{ background: view.sky }}>
       <Canvas
         key={location.id}
         shadows
-        dpr={[1, 1.5]}
+        dpr={Drive ? Math.min(window.devicePixelRatio, 1.5) * sharp : [1, 1.5]}
         camera={{ position: view.camera, fov: 45, near: 0.5, far: view.far }}
         onCreated={(state) => {
+          store.current = state
           if (import.meta.env.DEV) window.__r3f = state
         }}
       >
         <Suspense fallback={null}>
           <World />
+          {Drive && started && (
+            <PerformanceMonitor
+              factor={1}
+              step={0.15}
+              bounds={() => [38, 55]}
+              flipflops={4}
+              onChange={({ factor }) => setSharp(0.6 + factor * 0.4)}
+              onFallback={() => setSharp(0.7)}
+            />
+          )}
+          {Drive && <Drive active={started} />}
           <WorldReady key={location.id} onReady={() => setReadyId(location.id)} />
           {demo && <DemoLap world={location.world} />}
         </Suspense>
 
-        {!demo && <OrbitControls
+        {free && <OrbitControls
           makeDefault
           target={view.target ?? [0, 0, 0]}
           maxPolarAngle={Math.PI / 2.15}
@@ -129,7 +197,7 @@ export default function Game({ locationId }) {
           maxDistance={view.maxDistance}
           enableDamping
         />}
-        {!demo && <CameraBounds bounds={view.bounds} />}
+        {free && <CameraBounds bounds={view.bounds} />}
       </Canvas>
 
       <div className="game-top">
@@ -139,8 +207,9 @@ export default function Game({ locationId }) {
           <b>{location.name}</b>
         </div>
       </div>
-      <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
-      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} />
+      {Drive && started && <DriveHud car={CARS.find((c) => c.id === getSelectedCarId())} />}
+      {free && <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>}
+      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} beforeLeave={() => !Drive || settled()} onLeave={() => setStartedId(location.id)} />
     </div>
   )
 }

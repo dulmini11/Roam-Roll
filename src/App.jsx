@@ -8,12 +8,13 @@ import MyGarage from './garage/MyGarage'
 const Game = lazy(() => import('./game/Game'))
 
 // Routes: #/ landing · #/garage pick a car · #/my-car your car in its garage · #/play location select · #/play/<location> game
+// Playing goes: #/play → #/garage/<location> → #/my-car/<location> → #/play/<location>
 function readRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '')
   if (hash.startsWith('play/')) return { screen: 'game', location: hash.slice(5) }
   if (hash === 'play') return { screen: 'locations' }
-  if (hash === 'garage') return { screen: 'garage' }
-  if (hash === 'my-car') return { screen: 'my-car' }
+  const [screen, location] = hash.split('/')
+  if (screen === 'garage' || screen === 'my-car') return { screen, location }
   return { screen: 'landing' }
 }
 
@@ -37,8 +38,8 @@ export default function App() {
   }, [])
 
   if (route.screen === 'locations') return <LocationSelect />
-  if (route.screen === 'garage') return <GaragePage />
-  if (route.screen === 'my-car') return <MyGarage />
+  if (route.screen === 'garage') return <GaragePage locationId={route.location} />
+  if (route.screen === 'my-car') return <MyGarage locationId={route.location} />
   if (route.screen === 'game') {
     return (
       <Suspense fallback={<div className="screen-loader">Loading location…</div>}>

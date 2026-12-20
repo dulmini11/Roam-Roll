@@ -115,3 +115,6 @@ export const LOCATIONS = [
     art: 'snow',
   },
 ]
+
+/** The open location a player is on the way to, or undefined */
+export const openLocation = (id) => LOCATIONS.find((l) => l.id === id && l.available)

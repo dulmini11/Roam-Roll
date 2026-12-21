@@ -12,17 +12,16 @@ const ROUGH = 0.45 // how much grass and sand beside the road slow the car
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
-export function makeCar(path, startAt = -9) {
-  const i = (Math.round(startAt / path.step) + path.n) % path.n
-  return placeOnRoad({ steer: 0, hits: 0, spot: { i, d: 0, nx: 0, nz: 0, y: 0 } }, path, i)
-}
+/** A car that hasn't been placed on the road yet */
+export const makeCar = () => ({ steer: 0, hits: 0, spot: { i: 0, d: 0, nx: 0, nz: 0, y: 0 } })
 
-/** Puts the car on the road's centre at sample i, standing still and facing the right way */
-export function placeOnRoad(s, path, i) {
-  s.x = path.x[i]
-  s.z = path.z[i]
+/** Puts the car on the road at sample i, standing still and facing the right way. lane: -1 right … 1 left */
+export function placeOnRoad(s, path, i, lane = 0) {
+  const side = lane * path.half * 0.42
+  s.x = path.x[i] - path.tz[i] * side
+  s.z = path.z[i] + path.tx[i] * side
   s.h = Math.atan2(path.tx[i], path.tz[i])
-  s.vx = s.vz = s.steer = s.speed = s.slip = s.push = s.impact = 0
+  s.vx = s.vz = s.steer = s.speed = s.slip = s.push = s.yaw = s.impact = 0
   locate(path, s.x, s.z, i, s.spot)
   return s
 }

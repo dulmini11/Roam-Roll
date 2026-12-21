@@ -2,12 +2,14 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import Instanced from '../world/Instanced'
 
-// points `offset` metres to one side of the road, skipping the folds on the inside of tight corners
-function edge(path, side, offset) {
+// points along the barrier on one side of the road, skipping the folds on the inside of tight corners
+function edge(path, side) {
   const { n, x, z, tx, tz } = path
   const out = []
-  const reach = Math.ceil((offset * 3) / path.step)
+  const wall = side > 0 ? path.wallL : path.wallR
   for (let i = 0; i < n; i++) {
+    const offset = wall[i] + 0.12
+    const reach = Math.ceil((offset * 3) / path.step)
     const px = x[i] - tz[i] * offset * side
     const pz = z[i] + tx[i] * offset * side
     let clear = true
@@ -25,7 +27,7 @@ export default function Barriers({ path, gap = 2.4 }) {
   const rails = useMemo(() => {
     const list = []
     for (const side of [1, -1]) {
-      const pts = edge(path, side, path.wall + 0.12)
+      const pts = edge(path, side)
       const kept = [pts[0]]
       for (const p of pts) {
         const a = kept[kept.length - 1]

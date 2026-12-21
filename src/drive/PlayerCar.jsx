@@ -7,6 +7,7 @@ import { CARS } from '../shared/cars'
 import { driveSpecs } from '../shared/driving'
 import { getCarColor, getCarNumber, getSelectedCarId } from '../shared/selectedCar'
 import { useDriveKeys } from './controls'
+import { locate, wallAt } from './path'
 import { makeCar, placeOnRoad, stepCar } from './physics'
 import { telemetry } from './telemetry'
 
@@ -58,13 +59,29 @@ function useReflections(group, strength) {
   }, [gl]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// headlights: one wide, soft light that falls on the road, walls and kerbs ahead
+function Headlights({ scale }) {
+  const light = useRef()
+  const target = useRef()
+  useLayoutEffect(() => {
+    light.current.target = target.current
+  }, [])
+  return (
+    <>
+      <spotLight ref={light} position={[0, 1.5, 1.9]} color="#fff1da" intensity={26} decay={0.9} distance={60 * scale} angle={0.62} penumbra={1} />
+      <group ref={target} position={[0, -0.8, 17]} />
+    </>
+  )
+}
+
 /**
  * The player's chosen car (with its paint and number) on a track, and the camera behind it.
  * track: { path, lift, pace } — path from makePath, lift = road surface above the path, pace = speed scale,
- * shine = how strongly the car reflects light (lower at night)
+ * shine = how strongly the car reflects light (lower at night), lamps = headlights on,
+ * boxed = keep the camera between the barriers too (for tunnels and high walls)
  */
 export default function PlayerCar({ track, active }) {
-  const { path, lift = 0, pace = 1, shine = 1 } = track
+  const { path, lift = 0, pace = 1, shine = 1, lamps = false, boxed = false } = track
   const car = useMemo(() => CARS.find((c) => c.id === getSelectedCarId()), [])
   const spec = useMemo(() => driveSpecs(car), [car])
   const keys = useDriveKeys()
@@ -72,7 +89,7 @@ export default function PlayerCar({ track, active }) {
   const state = useMemo(() => makeCar(path), [path])
   const body = useRef()
   const lean = useRef()
-  const cam = useRef({ h: state.h, dist: 7, y: 0, shake: 0, left: 0 }).current
+  const cam = useRef({ h: state.h, dist: 7, slope: 0, shake: 0, left: 0, spot: {} }).current
   const shadow = useBlobShadow()
   useReflections(body, shine)
 
@@ -113,9 +130,14 @@ export default function PlayerCar({ track, active }) {
     telemetry.drifting = Math.abs(state.slip) > 2.6
     telemetry.reverse = state.speed < -0.3
 
-    const ground = state.spot.y + lift
-    body.current.position.set(state.x, ground, state.z)
-    body.current.rotation.y = state.h
+    // from here on in scene units: `S` of them to a car metre
+    const S = path.scale
+    const ground = state.spot.y * S + lift
+    const i = state.spot.i
+    const uphill = path.slope[i] * Math.sign(Math.sin(state.h) * path.tx[i] + Math.cos(state.h) * path.tz[i])
+    cam.slope = damp(cam.slope, uphill, 6, dt)
+    body.current.position.set(state.x * S, ground, state.z * S)
+    body.current.rotation.set(-Math.atan(cam.slope), state.h, 0, 'YXZ')
     // the body leans out of corners, squats under power and dips under braking
     lean.current.rotation.z = damp(lean.current.rotation.z, THREE.MathUtils.clamp(state.yaw * state.speed * 0.0028, -0.05, 0.05), 8, dt)
     lean.current.rotation.x = damp(lean.current.rotation.x, THREE.MathUtils.clamp(-state.push * 0.0016, -0.022, 0.03), 7, dt)
@@ -128,8 +150,15 @@ export default function PlayerCar({ track, active }) {
     const sx = Math.sin(cam.h)
     const sz = Math.cos(cam.h)
     const jolt = (Math.random() - 0.5) * cam.shake
-    camera.position.set(state.x - sx * cam.dist + jolt, ground + 2.7 + jolt, state.z - sz * cam.dist)
-    camera.lookAt(state.x + sx * 5, ground + 0.9, state.z + sz * 5)
+    let cx = state.x - sx * cam.dist
+    let cz = state.z - sz * cam.dist
+    if (boxed) {
+      const at = locate(path, cx, cz, i, cam.spot)
+      const over = at.d - wallAt(path, at.i, at.nx, at.nz) + 0.4
+      if (over > 0) (cx -= at.nx * over), (cz -= at.nz * over)
+    }
+    camera.position.set((cx + jolt) * S, ground + (2.7 - cam.slope * cam.dist * 0.85 + jolt) * S, cz * S)
+    camera.lookAt((state.x + sx * 5) * S, ground + (0.9 + cam.slope * 4) * S, (state.z + sz * 5) * S)
     const fov = 58 + ratio * 14
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = damp(camera.fov, fov, 4, dt)
@@ -138,10 +167,11 @@ export default function PlayerCar({ track, active }) {
   })
 
   return (
-    <group ref={body}>
+    <group ref={body} scale={path.scale}>
       <mesh material={shadow} position-y={0.05} rotation-x={-Math.PI / 2} renderOrder={1}>
         <planeGeometry args={[3, 5.7]} />
       </mesh>
+      {lamps && <Headlights scale={path.scale} />}
       <group ref={lean}>
         {/* models are normalised nose-along-X; `flip` ones face the other way */}
         <group position-y={0.02} rotation-y={-Math.PI / 2 + (car.flip ? Math.PI : 0)}>

@@ -1,4 +1,4 @@
-import { locate } from './path'
+import { locate, wallAt } from './path'
 
 /*
  * Arcade car physics, with no three.js in it so it can also be run on its own for tuning.
@@ -8,6 +8,7 @@ import { locate } from './path'
 const CAR = { halfLength: 2.05, halfWidth: 0.95 }
 const SIDE_GRIP = 17 // sideways m/s² a car with grip 1 can hold
 const REVERSE = 6 // m/s
+const ROUGH = 0.45 // how much grass and sand beside the road slow the car
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
@@ -64,9 +65,15 @@ export function stepCar(s, input, spec, path, pace, dt) {
 
   // barriers: the car's outline has to stay inside
   const at = locate(path, s.x, s.z, s.spot.i, s.spot)
+  const rough = clamp((at.d - path.half - 1) / 2, 0, 1)
+  if (rough > 0 && v > 8) {
+    const slow = 1 - ROUGH * rough * dt
+    s.vx *= slow
+    s.vz *= slow
+  }
   s.impact = 0
   const reach = Math.abs(fx * at.nx + fz * at.nz) * CAR.halfLength + Math.abs(fz * at.nx - fx * at.nz) * CAR.halfWidth
-  const over = at.d + reach - path.wall
+  const over = at.d + reach - wallAt(path, at.i, at.nx, at.nz)
   if (over > 0) {
     s.x -= at.nx * over
     s.z -= at.nz * over

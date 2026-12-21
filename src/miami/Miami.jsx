@@ -5,7 +5,7 @@ import { useGLTF, useTexture } from '@react-three/drei'
 import StaticShadows from '../shared/StaticShadows'
 import { GlbClouds } from '../shared/Clouds3D'
 import { groundMaterial } from '../shared/groundTexture'
-import { track, ROAD_WIDTH } from './layout'
+import { track, ROAD_WIDTH, CLEARED } from './layout'
 
 /*
  * City model: "asphalt 7 miami" by amogusstrikesback2 on Sketchfab, CC BY 4.0
@@ -15,6 +15,23 @@ import { track, ROAD_WIDTH } from './layout'
 const CITY = '/models/miami/city.glb'
 const SKY = '#a8d4ee'
 const NO_SHADOW = /^(ocean|road|lines|cross|hatched|grass|dirt|land|arrows)/
+
+// Takes away the parts of a mesh that stand on the race road, within the CLEARED stretches of the lap
+function clearRoad(mesh) {
+  const length = track.getLength()
+  const road = CLEARED.flatMap(([a, b]) => Array.from({ length: (b - a) / 2 + 1 }, (_, i) => track.getPointAt((a + i * 2) / length)))
+  const { index, attributes } = mesh.geometry
+  const v = new THREE.Vector3()
+  const kept = []
+  for (let t = 0; t < index.count; t += 3) {
+    const c = new THREE.Vector3()
+    for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(attributes.position, index.getX(t + k)).applyMatrix4(mesh.matrixWorld))
+    c.divideScalar(3)
+    const onRoad = c.y < 5 && road.some((p) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < 12.5 ** 2)
+    if (!onRoad) kept.push(index.getX(t), index.getX(t + 1), index.getX(t + 2))
+  }
+  mesh.geometry.setIndex(kept)
+}
 
 function City() {
   const { scene, materials } = useGLTF(CITY)
@@ -29,6 +46,11 @@ function City() {
       o.matrixAutoUpdate = false
       o.updateMatrix()
     })
+    if (!scene.userData.cleared) {
+      scene.userData.cleared = true
+      scene.updateMatrixWorld(true)
+      for (const name of ['plants_1_2', 'signs_1_2', 'construct_2_2', 'arrows_0_0']) clearRoad(scene.getObjectByName(name))
+    }
     // the city model has no ground inside its blocks; `land` fills it with paving
     const land = scene.getObjectByName('land')
     land.material = groundMaterial(paving, { size: 7 })

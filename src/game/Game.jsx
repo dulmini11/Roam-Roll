@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls, PerformanceMonitor, useProgress } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
+import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { openLocation } from '../locations/locations'
 import { CARS } from '../shared/cars'
 import { getSelectedCarId } from '../shared/selectedCar'
@@ -17,32 +17,23 @@ const WORLDS = {
   miami: lazy(() => import('../miami/Miami')),
 }
 
-// The locations you can drive in so far: the player's car and the barriers for that track.
-// The others open with a free camera until their driving is added.
+// The player's car on each location's track; drive.js in every location describes its road and barriers
+const drive = (load) =>
+  lazy(async () => {
+    const [{ default: TrackDrive }, { track }] = await Promise.all([import('../drive/TrackDrive'), load()])
+    return { default: ({ active }) => <TrackDrive track={track} active={active} /> }
+  })
 const DRIVES = {
-  village: lazy(() => import('../world/VillageDrive')),
+  village: drive(() => import('../world/drive')),
+  mini: drive(() => import('../mini/drive')),
+  island: drive(() => import('../island/drive')),
+  town: drive(() => import('../town/drive')),
+  night: drive(() => import('../night/drive')),
+  miami: drive(() => import('../miami/drive')),
 }
 
 // dev-only demo lap (never part of the production build)
 const DemoLap = import.meta.env.DEV ? lazy(() => import('./DemoLap')) : null
-
-// keeps the camera (and what it looks at) inside the location's bounds, above the ground
-function CameraBounds({ bounds }) {
-  const controls = useThree((s) => s.controls)
-  const camera = useThree((s) => s.camera)
-  useFrame(() => {
-    if (!bounds || !controls) return
-    const t = controls.target
-    t.x = Math.min(bounds.x1, Math.max(bounds.x0, t.x))
-    t.z = Math.min(bounds.z1, Math.max(bounds.z0, t.z))
-    t.y = Math.min(40, Math.max(0, t.y))
-    const m = bounds.margin ?? 0
-    camera.position.x = Math.min(bounds.x1 + m, Math.max(bounds.x0 - m, camera.position.x))
-    camera.position.z = Math.min(bounds.z1 + m, Math.max(bounds.z0 - m, camera.position.z))
-    camera.position.y = Math.min(bounds.maxY ?? Infinity, Math.max(bounds.minY ?? 2, camera.position.y))
-  })
-  return null
-}
 
 // sits next to the world inside Suspense, so it only mounts once the world is ready
 function WorldReady({ onReady }) {
@@ -157,7 +148,6 @@ export default function Game({ locationId }) {
   // dev only: ?demo drives a car round the track with a chase camera (for filming the loading clips)
   const demo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
   const Drive = demo ? null : DRIVES[location.world]
-  const free = !demo && !Drive
   const started = startedId === location.id
 
   return (
@@ -178,7 +168,7 @@ export default function Game({ locationId }) {
             <PerformanceMonitor
               factor={1}
               step={0.15}
-              bounds={() => [38, 55]}
+              bounds={() => [45, 56]}
               flipflops={4}
               onChange={({ factor }) => setSharp(0.6 + factor * 0.4)}
               onFallback={() => setSharp(0.7)}
@@ -188,16 +178,6 @@ export default function Game({ locationId }) {
           <WorldReady key={location.id} onReady={() => setReadyId(location.id)} />
           {demo && <DemoLap world={location.world} />}
         </Suspense>
-
-        {free && <OrbitControls
-          makeDefault
-          target={view.target ?? [0, 0, 0]}
-          maxPolarAngle={Math.PI / 2.15}
-          minDistance={15}
-          maxDistance={view.maxDistance}
-          enableDamping
-        />}
-        {free && <CameraBounds bounds={view.bounds} />}
       </Canvas>
 
       <div className="game-top">
@@ -208,7 +188,6 @@ export default function Game({ locationId }) {
         </div>
       </div>
       {Drive && started && <DriveHud car={CARS.find((c) => c.id === getSelectedCarId())} />}
-      {free && <div className="game-hint">Drag to orbit · scroll to zoom · right-drag to pan</div>}
       <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} beforeLeave={() => !Drive || settled()} onLeave={() => setStartedId(location.id)} />
     </div>
   )

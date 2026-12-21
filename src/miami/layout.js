@@ -14,3 +14,9 @@ export const track = new THREE.CatmullRomCurve3(
   true,
   'centripetal'
 )
+
+// metres along the lap where the city model has fences and roadworks right across the road
+export const CLEARED = [
+  [5630, 5710],
+  [5840, 5950],
+]

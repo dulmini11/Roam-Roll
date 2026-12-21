@@ -10,7 +10,7 @@ export const LOCATIONS = [
     available: true,
     art: 'village',
     world: 'village',
-    view: { camera: [90, 75, 110], maxDistance: 260, far: 1000, sky: '#bfe3f0' },
+    view: { camera: [90, 75, 110], far: 1000, sky: '#bfe3f0' },
   },
   {
     id: 'mini',
@@ -24,11 +24,8 @@ export const LOCATIONS = [
     // camera stays inside the room
     view: {
       camera: [-112, 122, 268],
-      target: [4, 0, 28],
-      maxDistance: 360,
       far: 1800,
       sky: '#05070a',
-      bounds: { x0: -120, x1: 120, z0: -180, z1: 180, margin: 215, minY: 4, maxY: 170 },
     },
   },
   {
@@ -40,7 +37,7 @@ export const LOCATIONS = [
     available: true,
     art: 'island',
     world: 'island',
-    view: { camera: [140, 260, 380], maxDistance: 750, far: 2500, sky: '#8fd3f5' },
+    view: { camera: [140, 260, 380], far: 2500, sky: '#8fd3f5' },
   },
   {
     id: 'town',
@@ -54,10 +51,8 @@ export const LOCATIONS = [
     // camera stays inside the town
     view: {
       camera: [180, 170, 300],
-      maxDistance: 380,
       far: 1600,
       sky: '#b7d7ea',
-      bounds: { x0: -320, x1: 320, z0: -220, z1: 220, margin: 40, minY: 4 },
     },
   },
   {
@@ -71,11 +66,8 @@ export const LOCATIONS = [
     world: 'night',
     view: {
       camera: [130, 24, 144],
-      target: [20, 8, 143],
-      maxDistance: 360,
       far: 1600,
       sky: '#060a17',
-      bounds: { x0: -380, x1: 330, z0: -320, z1: 300, margin: 40, minY: 4 },
     },
   },
   {
@@ -89,11 +81,8 @@ export const LOCATIONS = [
     world: 'miami',
     view: {
       camera: [162, 62, -650],
-      target: [208, 0, -300],
-      maxDistance: 900,
       far: 6000,
       sky: '#a8d4ee',
-      bounds: { x0: -480, x1: 260, z0: -1020, z1: 1620, margin: 200, minY: 4 },
     },
   },
   {

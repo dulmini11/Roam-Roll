@@ -6,6 +6,7 @@ import StaticShadows from '../shared/StaticShadows'
 import { GlbClouds } from '../shared/Clouds3D'
 import { groundMaterial } from '../shared/groundTexture'
 import { track, ROAD_WIDTH, CLEARED } from './layout'
+import Pending from '../shared/Pending'
 
 /*
  * City model: "asphalt 7 miami" by amogusstrikesback2 on Sketchfab, CC BY 4.0
@@ -191,7 +192,7 @@ export default function Miami() {
       </mesh>
       <City />
       <StartLine />
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <GlbClouds count={18} radius={1300} height={420} />
       </Suspense>
     </>

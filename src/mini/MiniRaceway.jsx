@@ -8,6 +8,7 @@ import MiniTrack from './MiniTrack'
 import Scenery from './Scenery'
 import MiniCars from './MiniCars'
 import Room from './Room'
+import Pending from '../shared/Pending'
 
 // Location 02: a slot-car track on a neon-edged table in a dark room, everything toy sized
 export default function MiniRaceway() {
@@ -50,7 +51,7 @@ export default function MiniRaceway() {
         <MiniTrack />
         <Scenery />
       </StaticMerge>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <MiniCars />
       </Suspense>
 

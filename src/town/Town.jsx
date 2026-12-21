@@ -7,6 +7,7 @@ import TownTrack from './TownTrack'
 import City from './City'
 import { Grounds, Grandstands } from './Grounds'
 import { distanceToTrack, inGrounds, parks, streetSpots, STANDS } from './layout'
+import Pending from '../shared/Pending'
 
 const SKY = '#b7d7ea'
 const trackClear = (x, z) => distanceToTrack(x, z) > 12
@@ -67,7 +68,7 @@ export default function Town() {
       <Grandstands />
       <LeafyTrees spots={trees} keepClear={trackClear} />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <GlbClouds count={16} radius={330} height={110} />
       </Suspense>
     </>

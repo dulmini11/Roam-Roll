@@ -11,6 +11,7 @@ import SideBanners from './SideBanners'
 import LedPillars from './LedPillars'
 import NeonModels from './NeonModels'
 import { CITY, BLOCK, STREET } from './layout'
+import Pending from '../shared/Pending'
 
 const SKY = '#060a17'
 
@@ -95,18 +96,18 @@ export default function NightCity() {
       </mesh>
       <Streets />
       <NightTrack />
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <Billboards />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <NeonModels />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <Murals />
         <SideBanners />
         <LedPillars />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <RealBuildings />
         <Buildings />
       </Suspense>

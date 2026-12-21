@@ -5,14 +5,19 @@ import { track, ROAD_WIDTH } from './layout'
 
 const N = 900
 
+/** Where the concrete walls stand: they step back a little at corners */
+export function roadside(s) {
+  const corner = (i) => Math.abs(s.curv[i % s.n]) > 0.01
+  return { corner, wallAt: (i) => ROAD_WIDTH / 2 + (corner(i) ? 3.2 : 1.6) }
+}
+
 /** Street circuit: asphalt, lines, kerbs, concrete walls with red/white tops, tyre stacks, rows of lamps */
 export default function NightTrack() {
   const parts = useMemo(() => {
     const s = sampleCurve(track, N, true, { bridges: false })
     const half = ROAD_WIDTH / 2
-    const corner = (i) => Math.abs(s.curv[i % N]) > 0.01
+    const { corner, wallAt } = roadside(s)
     const kerb = (i) => (corner(i) ? 1.4 : 0)
-    const wallAt = (i) => half + (corner(i) ? 3.2 : 1.6) // walls step back a little at corners
     const red = new THREE.Color('#e2453f')
     const white = new THREE.Color('#ffffff')
     const stripe = (i) => (Math.floor(i / 2) % 2 ? red : white)

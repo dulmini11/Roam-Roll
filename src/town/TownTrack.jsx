@@ -7,6 +7,17 @@ import { track, ROAD_WIDTH } from './layout'
 
 const N = 700
 
+/** Width of grass and sand beside the road at each sample */
+export function roadside(s) {
+  const verge = () => ROAD_WIDTH / 2 + 3
+  const runoff = (i, side) => {
+    const c = s.curv[i % s.n]
+    if ((c > 0 ? -1 : 1) !== side) return 0
+    return Math.min(14, Math.max(0, (Math.abs(c) - 0.012) * 380))
+  }
+  return { verge, runoff }
+}
+
 /** The roval: asphalt, lines, kerbs, verges, sand run-offs, barriers, tyre walls and floodlights */
 export default function TownTrack() {
   const tarmac = useTexture('/models/town/asphalt.jpg')
@@ -14,12 +25,7 @@ export default function TownTrack() {
   const parts = useMemo(() => {
     const s = sampleCurve(track, N, true, { bridges: false })
     const half = ROAD_WIDTH / 2
-    const verge = () => half + 3
-    const runoff = (i, side) => {
-      const c = s.curv[i % N]
-      if ((c > 0 ? -1 : 1) !== side) return 0
-      return Math.min(14, Math.max(0, (Math.abs(c) - 0.012) * 380))
-    }
+    const { verge, runoff } = roadside(s)
     const kerb = (i) => (Math.abs(s.curv[i % N]) > 0.016 ? 1.6 : 0)
     const red = new THREE.Color('#e2453f')
     const white = new THREE.Color('#ffffff')

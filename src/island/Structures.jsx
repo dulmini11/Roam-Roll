@@ -6,6 +6,7 @@ import { PARKING, PARKING2, PIT, WHEEL, circuit, isFree } from './layout'
 import Stands from './Stands'
 import InstancedParts from '../shared/InstancedParts'
 import { useCars } from './models'
+import Pending from '../shared/Pending'
 
 // Long white pit building with a dark window band and a control tower
 function PitBuilding() {
@@ -218,10 +219,10 @@ export default function Structures() {
     <group>
       <PitBuilding />
       {/* models stream in on their own, so the island shows right away */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <Stands />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <CarPark lot={PARKING} rows={4} seed={17} />
         <CarPark lot={PARKING2} rows={2} seed={23} fill={0.5} />
         <SportCars />

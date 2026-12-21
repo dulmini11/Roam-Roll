@@ -11,6 +11,7 @@ import Palms from './Palms'
 import { track } from './drive'
 import { locate, wallAt } from '../drive/path'
 import { GlbTrees, GlbClouds } from './GlbNature'
+import Pending from '../shared/Pending'
 
 const SKY = '#8fd3f5'
 
@@ -69,7 +70,7 @@ export default function Island() {
       <Circuit />
       <Structures />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <GlbTrees spots={nature.trees} />
         <Palms spots={nature.palms} />
       </Suspense>
@@ -78,10 +79,10 @@ export default function Island() {
       <Flowers items={nature.flowers} />
       <Grass />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <GlbClouds />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Pending />}>
         <Balloons />
       </Suspense>
     </>

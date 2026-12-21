@@ -95,17 +95,13 @@ function CarPark({ lot, rows, seed, fill = 0.65 }) {
   )
 }
 
-// Sport cars lined up in the pit lane and on the starting grid
+// Sport cars lined up in the pit lane
 function SportCars() {
   const cars = useCars()
   const byKind = useMemo(() => {
     const out = cars.sport.map(() => [])
     // pit lane: parked nose-in toward the pit garages
-    for (let i = 0; i < 9; i++) out[i % out.length].push({ x: PIT.x0 + 14 + i * 13, z: PIT.z1 + 2.8, rot: Math.PI / 2 })
-    // starting grid behind the line, two by two
-    for (let i = 0; i < 6; i++) {
-      out[(i + 1) % out.length].push({ x: 52 - Math.floor(i / 2) * 11, z: -64 + (i % 2 ? 3 : -3), rot: Math.PI / 2 })
-    }
+    for (let i = 0; i < 9; i++) out[i % out.length].push({ x: PIT.x0 + 14 + i * 13, z: PIT.z1 + 1.2, rot: Math.PI / 2 })
     return out
   }, [cars])
   return cars.sport.map((parts, k) => <InstancedParts key={k} parts={parts} items={byKind[k]} castShadow={false} />)

@@ -40,8 +40,9 @@ export function sampleCurve(curve, n, closed, { bridges = true } = {}) {
 /**
  * Strip along the samples between two side offsets (to > from).
  * yFrom / yTo give the height of each edge (defaults: road height + lift).
+ * only(i) = false leaves that piece out.
  */
-export function strip(s, { from, to, lift = 0, yFrom, yTo, colorAt }) {
+export function strip(s, { from, to, lift = 0, yFrom, yTo, colorAt, only }) {
   const pos = []
   const col = []
   const edge = (i, off, y) => {
@@ -50,6 +51,7 @@ export function strip(s, { from, to, lift = 0, yFrom, yTo, colorAt }) {
     return [p.x + sd.x * off, y ?? p.y + lift, p.z + sd.y * off]
   }
   for (let i = 0; i < s.n; i++) {
+    if (only && !only(i)) continue
     const a0 = from(i), a1 = to(i), b0 = from(i + 1), b1 = to(i + 1)
     if (a1 - a0 < 0.01 && b1 - b0 < 0.01) continue
     const a = edge(i, a0, yFrom?.(i))
@@ -102,23 +104,36 @@ export function wallVar(s, offAt, bottom, top, when) {
   return g
 }
 
+/** What lies beside the circuit at each sample: grass verge, sand run-off, and where the pit lane opens */
+export function roadside(s) {
+  const half = ROAD_WIDTH / 2
+  const onBridge = (i) => s.bridge[i % s.n]
+  const raised = (i) => s.pts[i % s.n].y > 0.5
+  // grass verge (narrow on the bridge, where the walls are)
+  const verge = (i) => (onBridge(i) ? half + 1 : half + 3.5)
+  // sand run-off on the outside of corners at ground level
+  const runoff = (i, side) => {
+    if (raised(i)) return 0
+    const c = s.curv[i % s.n]
+    const outside = c > 0 ? -1 : 1
+    if (outside !== side) return 0
+    return Math.min(16, Math.max(0, (Math.abs(c) - 0.012) * 420))
+  }
+  // no barrier on the pit-lane side of the main straight (cars enter the pits there)
+  const pitSide = (i, side) => {
+    const p = s.pts[i % s.n]
+    const x = p.x + s.sides[i % s.n].x * side * 10
+    const z = p.z + s.sides[i % s.n].y * side * 10
+    return x > PIT.x0 - 10 && x < PIT.x1 + 10 && z < PIT.z1 + 4 && z > PIT.z0 - 6
+  }
+  return { onBridge, raised, verge, runoff, pitSide }
+}
+
 export default function Circuit() {
   const parts = useMemo(() => {
     const s = sampleCurve(circuit, N, true)
     const half = ROAD_WIDTH / 2
-    const onBridge = (i) => s.bridge[i % N]
-    const raised = (i) => s.pts[i % N].y > 0.5
-
-    // grass verge (narrow on the bridge, where the walls are)
-    const verge = (i) => (onBridge(i) ? half + 1 : half + 3.5)
-    // sand run-off on the outside of corners at ground level
-    const runoff = (i, side) => {
-      if (raised(i)) return 0
-      const c = s.curv[i % N]
-      const outside = c > 0 ? -1 : 1
-      if (outside !== side) return 0
-      return Math.min(16, Math.max(0, (Math.abs(c) - 0.012) * 420))
-    }
+    const { onBridge, raised, verge, runoff, pitSide } = roadside(s)
     const kerb = (i) => (Math.abs(s.curv[i % N]) > 0.018 && !onBridge(i) ? 1.5 : 0)
     // embankment under raised road (not on the bridge — cars drive underneath there)
     const skirt = (i) => (onBridge(i) ? 0 : Math.max(0, s.pts[i % N].y - 0.05) * SKIRT_SLOPE)
@@ -153,13 +168,6 @@ export default function Circuit() {
     }
 
     // --- trackside: barriers, tyre walls, floodlight pillars (both sides) ---
-    // no barrier on the pit-lane side of the main straight (cars enter the pits there)
-    const pitSide = (i, side) => {
-      const p = s.pts[i % N]
-      const x = p.x + s.sides[i % N].x * side * 10
-      const z = p.z + s.sides[i % N].y * side * 10
-      return x > PIT.x0 - 10 && x < PIT.x1 + 10 && z < PIT.z1 + 4 && z > PIT.z0 - 6
-    }
     const barrierOff = (i, side) => side * (verge(i) + runoff(i, side) + 0.6)
     const barrierWhen = (side) => (i) => !onBridge(i) && !pitSide(i, side)
     const bBottom = (i) => s.pts[i % N].y - 0.4

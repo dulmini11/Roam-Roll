@@ -8,9 +8,17 @@ import Grass from './Grass'
 import { forestSpots, groveSpots, palmSpots, scatterFree } from './layout'
 import { Bushes, Rocks, Flowers } from '../world/Props'
 import Palms from './Palms'
+import { track } from './drive'
+import { locate, wallAt } from '../drive/path'
 import { GlbTrees, GlbClouds } from './GlbNature'
 
 const SKY = '#8fd3f5'
+
+// nothing solid inside the barriers, where the player drives
+const offTrack = ({ x, z }) => {
+  const at = locate(track.path, x, z, -1, {})
+  return at.d > wallAt(track.path, at.i, at.nx, at.nz) + 1
+}
 
 // Location 03: a winding race circuit on a forested island in the sea
 export default function Island() {
@@ -28,8 +36,8 @@ export default function Island() {
       return {
         palms: [...palms, ...groves.palms],
         trees: [...trees, ...groves.trees],
-        bushes: scatterFree(260, 12, { road: 9, pad: 3 }),
-        rocks: scatterFree(60, 14, { road: 9, coast: 6 }),
+        bushes: scatterFree(260, 12, { road: 9, pad: 3 }).filter(offTrack),
+        rocks: scatterFree(60, 14, { road: 9, coast: 6 }).filter(offTrack),
         flowers: scatterFree(500, 15, { road: 8, pad: 2 }),
       }
     },

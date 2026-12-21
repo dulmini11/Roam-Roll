@@ -9,7 +9,6 @@ const DECK = 1.3 // thickness of the raised road
 export const CUT = HALF + 1.1 // half width of the underpass cut in the table
 const CYAN = [0.6, 2.4, 3.2]
 export const samples = sampleCurve(track, N, true, { bridges: false })
-export const LAP_LENGTH = track.getLength()
 
 /** Sample nearest to a table position, among the roads lying on the table */
 export function sampleAt(x, z) {
@@ -186,11 +185,11 @@ export default function MiniTrack() {
     const chequers = [[], []]
     for (let r = 0; r < 3; r++)
       for (let k = 0; k < 8; k++) {
-        const on = (i) => i === START + r || i === START + r + 1
         chequers[(r + k) % 2].push(
           strip(s, {
-            from: (i) => (on(i) ? -HALF + (k * ROAD_WIDTH) / 8 : 0),
-            to: (i) => (on(i) ? -HALF + ((k + 1) * ROAD_WIDTH) / 8 : 0),
+            from: () => -HALF + (k * ROAD_WIDTH) / 8,
+            to: () => -HALF + ((k + 1) * ROAD_WIDTH) / 8,
+            only: (i) => i === START + r,
             lift: 0.18,
           })
         )
@@ -198,6 +197,7 @@ export default function MiniTrack() {
     const decks = runs(raised)
     const dips = runs(sunk)
     const sides = [-1, 1]
+    const flat = runs((i) => !raised(i) && !sunk(i))
     const ads = along(sampleAt(128, -100), sampleAt(128, 45), -(HALF + 2.2))
     return {
       road: planarUv(strip(s, { from: () => -HALF, to: () => HALF, lift: 0.12 }), 22),
@@ -220,6 +220,9 @@ export default function MiniTrack() {
       neon: decks.flatMap(([a, b]) => sides.map((k) => tube(along(a, b, k * CUT, 1.6, 4), 0.26))),
       dip: dips.flatMap(([a, b]) => sides.map((k) => band(along(a, b, k * CUT), 0, 0, 10, false, 0.05))),
       dipNeon: dips.flatMap(([a, b]) => sides.map((k) => tube(along(a + 6, b - 6, k * (CUT - 0.25), 1.3, 4), 0.18))),
+      // low rail with a thin neon line beside the road lying on the table
+      rail: flat.flatMap(([a, b]) => sides.map((k) => band(along(a, b, k * CUT, 0, 2), 0, 0.85, 10))),
+      railNeon: flat.flatMap(([a, b]) => sides.map((k) => tube(along(a, b, k * CUT, 0.9, 4), 0.09))),
       columns: columns(),
       dividerWall: DIVIDERS.map(([a, b, off]) => band(along(a, b, off), 0, 1.9, 10)),
       dividerNeon: DIVIDERS.map(([a, b, off]) => tube(along(a, b, off, 2.1, 4), 0.42)),
@@ -287,6 +290,16 @@ export default function MiniTrack() {
         </mesh>
       ))}
       {g.dipNeon.map((r, i) => (
+        <mesh key={i} geometry={r}>
+          <meshBasicMaterial color={CYAN} toneMapped={false} />
+        </mesh>
+      ))}
+      {g.rail.map((r, i) => (
+        <mesh key={i} geometry={r}>
+          <meshStandardMaterial color="#1b1f26" roughness={0.45} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {g.railNeon.map((r, i) => (
         <mesh key={i} geometry={r}>
           <meshBasicMaterial color={CYAN} toneMapped={false} />
         </mesh>

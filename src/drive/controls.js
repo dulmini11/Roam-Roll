@@ -7,6 +7,7 @@ const KEYS = {
   ArrowRight: 'right', KeyD: 'right',
   Space: 'drift',
   KeyR: 'reset',
+  KeyB: 'back',
 }
 
 /** Arrow keys / WASD. Returns a ref of held keys; `reset` stays true until the car has used it. */
@@ -16,6 +17,7 @@ export function useDriveKeys() {
     const set = (e, on) => {
       const k = KEYS[e.code]
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.code === 'Space' && e.target.closest?.('button, a')) return // Space presses the button
       e.preventDefault() // no page scrolling
       if (k === 'reset') {
         if (on && !e.repeat) keys.current.reset = true

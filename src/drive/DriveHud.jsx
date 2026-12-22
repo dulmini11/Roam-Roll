@@ -46,6 +46,7 @@ export default function DriveHud({ car }) {
         <li><kbd>↑</kbd><kbd>↓</kbd> Go / brake</li>
         <li><kbd>←</kbd><kbd>→</kbd> Steer</li>
         <li><kbd>Space</kbd> Drift</li>
+        <li><kbd>B</kbd> Look behind</li>
         <li><kbd>R</kbd> Back on the road</li>
       </ul>
     </>

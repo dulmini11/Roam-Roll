@@ -2,9 +2,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { openLocation } from '../locations/locations'
+import { RULES } from '../locations/rules'
 import { CARS } from '../shared/cars'
 import { getSelectedCarId } from '../shared/selectedCar'
 import DriveHud from '../drive/DriveHud'
+import RaceHud from '../drive/RaceHud'
+import { isPending } from '../shared/Pending'
 import './game.css'
 
 // Each location's world is its own chunk, downloaded only when opened
@@ -21,7 +24,7 @@ const WORLDS = {
 const drive = (load) =>
   lazy(async () => {
     const [{ default: TrackDrive }, { track }] = await Promise.all([import('../drive/TrackDrive'), load()])
-    return { default: ({ active }) => <TrackDrive track={track} active={active} /> }
+    return { default: (props) => <TrackDrive track={track} {...props} /> }
   })
 const DRIVES = {
   village: drive(() => import('../world/drive')),
@@ -60,7 +63,7 @@ function warmUp({ gl, scene, advance }) {
 }
 
 // Downloaded models still take a moment to be built and added. True once nothing new has appeared
-// since the last two checks (and the world has been warmed up).
+// since the last check (and the world has been warmed up).
 function useSettled(store) {
   const seen = useRef({ count: -1, same: 0 }).current
   return () => {
@@ -68,7 +71,7 @@ function useSettled(store) {
     store.current.scene.traverse(() => count++)
     seen.same = count === seen.count ? seen.same + 1 : 0
     seen.count = count
-    if (seen.same < 2) return false
+    if (isPending() || seen.same < 1) return false
     warmUp(store.current)
     return true
   }
@@ -125,8 +128,9 @@ function LoadingScreen({ name, world, ready, beforeLeave, onLeave }) {
   )
 }
 
-export default function Game({ locationId }) {
+export default function Game({ locationId, mode }) {
   const location = openLocation(locationId)
+  const picked = RULES[locationId]?.modes[mode] ? Number(mode) : null // the rule chosen in the garage
   const World = location && WORLDS[location.world]
   const [readyId, setReadyId] = useState(null)
   const [startedId, setStartedId] = useState(null) // the car can move once the loading screen goes
@@ -174,7 +178,7 @@ export default function Game({ locationId }) {
               onFallback={() => setSharp(0.7)}
             />
           )}
-          {Drive && <Drive active={started} />}
+          {Drive && <Drive mode={picked} active={started} />}
           <WorldReady key={location.id} onReady={() => setReadyId(location.id)} />
           {demo && <DemoLap world={location.world} />}
         </Suspense>
@@ -187,7 +191,12 @@ export default function Game({ locationId }) {
           <b>{location.name}</b>
         </div>
       </div>
-      {Drive && started && <DriveHud car={CARS.find((c) => c.id === getSelectedCarId())} />}
+      {Drive && started && (
+        <>
+          <DriveHud car={CARS.find((c) => c.id === getSelectedCarId())} />
+          <RaceHud location={location} picked={picked} />
+        </>
+      )}
       <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} beforeLeave={() => !Drive || settled()} onLeave={() => setStartedId(location.id)} />
     </div>
   )

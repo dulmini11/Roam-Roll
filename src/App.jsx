@@ -8,13 +8,13 @@ import MyGarage from './garage/MyGarage'
 const Game = lazy(() => import('./game/Game'))
 
 // Routes: #/ landing · #/garage pick a car · #/my-car your car in its garage · #/play location select · #/play/<location> game
-// Playing goes: #/play → #/garage/<location> → #/my-car/<location> → #/play/<location>
+// Playing goes: #/play → #/garage/<location> → #/my-car/<location> → #/my-car/<location>/rule → #/play/<location>/<rule number>
 function readRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '')
-  if (hash.startsWith('play/')) return { screen: 'game', location: hash.slice(5) }
   if (hash === 'play') return { screen: 'locations' }
-  const [screen, location] = hash.split('/')
-  if (screen === 'garage' || screen === 'my-car') return { screen, location }
+  const [screen, location, extra] = hash.split('/')
+  if (screen === 'play') return { screen: 'game', location, extra }
+  if (screen === 'garage' || screen === 'my-car') return { screen, location, extra }
   return { screen: 'landing' }
 }
 
@@ -26,7 +26,7 @@ export default function App() {
     const onChange = () => {
       const next = readRoute()
       setRoute((prev) => {
-        if (prev.screen !== next.screen || prev.location !== next.location) {
+        if (prev.screen !== next.screen || prev.location !== next.location || prev.extra !== next.extra) {
           window.scrollTo(0, 0)
           return next
         }
@@ -39,11 +39,11 @@ export default function App() {
 
   if (route.screen === 'locations') return <LocationSelect />
   if (route.screen === 'garage') return <GaragePage locationId={route.location} />
-  if (route.screen === 'my-car') return <MyGarage locationId={route.location} />
+  if (route.screen === 'my-car') return <MyGarage locationId={route.location} choosing={route.extra === 'rule'} />
   if (route.screen === 'game') {
     return (
       <Suspense fallback={<div className="screen-loader">Loading location…</div>}>
-        <Game locationId={route.location} />
+        <Game key={`${route.location}/${route.extra}`} locationId={route.location} mode={route.extra} />
       </Suspense>
     )
   }

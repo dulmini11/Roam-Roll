@@ -1,5 +1,6 @@
 import { LOCATIONS } from './locations'
 import LocationArt from './LocationArt'
+import { RULES } from './rules'
 import '../landing/landing.css'
 import './locations.css'
 
@@ -37,6 +38,7 @@ export default function LocationSelect() {
                 <span className="loc-num">Location {l.number}</span>
                 <h2>{l.name}</h2>
                 <p>{l.tagline}</p>
+                {l.available && <p className="pick-goal">🏁 {RULES[l.id].modes.map((m) => m.goal).join(' or ')}</p>}
                 <ul className="pick-tags">
                   {l.tags.map((t) => (
                     <li key={t}>{t}</li>

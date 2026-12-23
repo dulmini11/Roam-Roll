@@ -3,6 +3,9 @@ import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { CARS } from '../shared/cars'
 import { openLocation } from '../locations/locations'
+import RuleCards from '../locations/RuleCards'
+import { RULES } from '../locations/rules'
+import { getBest } from '../shared/scores'
 import { getCarColor, getCarNumber, getSelectedCarId, setCarColor, setCarNumber } from '../shared/selectedCar'
 import { driveSpecs } from '../shared/driving'
 import GarageRoom from './GarageRoom'
@@ -62,8 +65,10 @@ function HudArcs() {
 }
 
 /** "My Garage": the car you picked, parked in a warehouse — look around it and change its colour */
-export default function MyGarage({ locationId }) {
+export default function MyGarage({ locationId, choosing }) {
   const place = openLocation(locationId) // set when the player is on the way to a location
+  const rules = choosing && place // last step before the race: pick a rule, with the garage still behind
+  const best = rules && getBest(place.id)
   const car = CARS.find((c) => c.id === getSelectedCarId())
   const [color, setColor] = useState(() => getCarColor(car.id))
   const [spinning, setSpinning] = useState(false)
@@ -79,6 +84,7 @@ export default function MyGarage({ locationId }) {
   const dockRef = useRef()
   const [cover, setCover] = useState({ top: 0, bottom: 0 })
   useLayoutEffect(() => {
+    if (rules) return setCover({ top: 0, bottom: 0 })
     const measure = () => {
       const top = Math.round(heroRef.current.getBoundingClientRect().bottom)
       const dock = dockRef.current.getBoundingClientRect()
@@ -94,7 +100,7 @@ export default function MyGarage({ locationId }) {
       ro.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [])
+  }, [!rules])
 
   const paint = (hex) => {
     setColor(hex)
@@ -112,128 +118,145 @@ export default function MyGarage({ locationId }) {
     <div className="mg" style={{ '--glow': car.glow, '--paint': color ?? car.glow }}>
       <div className="mg-view">
         <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 32, position: [5.3, 1.55, 7.6] }} onCreated={(s) => import.meta.env.DEV && (window.__mygarage = s)}>
-          <GarageRoom car={car} color={color} number={number} cover={cover} spinning={spinning} />
+          <GarageRoom car={car} color={color} number={number} cover={cover} spinning={spinning || !!rules} />
         </Canvas>
         <Loading />
       </div>
 
-      <HudArcs />
+      {!rules && <HudArcs />}
 
       <header className="mg-top">
-        <a className="mg-back" href={place ? `#/garage/${place.id}` : '#/garage'}>
-          ← Change car
+        <a className="mg-back" href={rules ? `#/my-car/${place.id}` : place ? `#/garage/${place.id}` : '#/garage'}>
+          {rules ? '← Garage' : '← Change car'}
         </a>
-        <a className="btn btn-primary mg-drive" href={place ? `#/play/${place.id}` : '#/play'}>
-          {place ? `Drive in ${place.name} →` : 'Drive →'}
-        </a>
+        {!rules && (
+          <a className="btn btn-primary mg-drive" href={place ? `#/my-car/${place.id}/rule` : '#/play'}>
+            {place ? 'Next →' : 'Drive →'}
+          </a>
+        )}
       </header>
 
-      {/* name and key numbers, centred over the car */}
-      <section className="mg-hero" ref={heroRef}>
-        <h1>
-          {words.length > 0 && <>{words.join(' ')} </>}
-          <em>{last}</em>
-        </h1>
-        <dl className="mg-strip">
-          {[
-            ['Top speed', car.specs.top, 'km/h'],
-            ['Power', car.specs.power, 'hp'],
-            ['0–100', car.specs.sprint, 's'],
-            ['Class', car.class, ''],
-          ].map(([label, v, unit]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                {v}
-                {unit && <small>{unit}</small>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mg-blurb">{car.blurb}</p>
-      </section>
-
-      {/* bottom: paint card and the 360° spin */}
-      <div className="mg-dock" ref={dockRef}>
-        {/* performance read-out down the left, like a HUD */}
-        <aside className="mg-perf" aria-label="Performance">
-          <p className="mg-label">
-          Performance <span className={`mg-feel feel-${feel.toLowerCase()}`}>{feel}</span>
-        </p>
-          {Object.entries(car.stats).map(([k, v]) => (
-            <div key={k} className="mg-perf-row">
-                <span>{k}</span>
-                <b>{v}</b>
-                <i>
-                  <em style={{ width: `${v}%` }} />
-                </i>
-            </div>
-          ))}
-        </aside>
-
-        <section className="mg-paint" aria-label="Paint">
-          {/* light sweep across the card each time the colour changes */}
-          <span className="mg-sheen" key={current.name} aria-hidden="true" />
-          <div className="mg-paint-now">
-            <span className={`mg-orb${current.hex ? '' : ' original'}`} style={current.hex ? { '--c': current.hex } : undefined} aria-hidden="true" />
-            <div>
-              <p className="mg-label">Paint · {String(index + 1).padStart(2, '0')}/{COLORS.length}</p>
-              <b key={current.name}>{current.name}</b>
-            </div>
-            <div className="mg-paint-arrows">
-              <button aria-label="Previous colour" onClick={() => step(-1)}>
-                ‹
-              </button>
-              <button aria-label="Next colour" onClick={() => step(1)}>
-                ›
-              </button>
-            </div>
-          </div>
-          <div className="mg-swatches" role="radiogroup" aria-label="Paint colour">
-            {COLORS.map((c) => (
-              <button
-                key={c.name}
-                role="radio"
-                aria-checked={c.hex === color}
-                aria-label={c.name}
-                title={c.name}
-                className={`mg-swatch${c.hex === color ? ' on' : ''}${c.hex ? '' : ' original'}`}
-                style={c.hex ? { '--c': c.hex } : undefined}
-                onClick={() => paint(c.hex)}
-              />
-            ))}
-          </div>
+      {rules && (
+        <section className="mg-rules">
+          <p>
+            {place.name}
+            {best && ` · Your best: ${best.score.toLocaleString('en')}`}
+          </p>
+          <h1>{RULES[place.id].modes.length > 1 ? 'Choose your challenge' : 'Your challenge'}</h1>
+          <RuleCards {...RULES[place.id]} onPick={(k) => (window.location.hash = `#/play/${place.id}/${k}`)} />
         </section>
+      )}
 
-        {/* racing number stickers on the doors */}
-        <section className="mg-number" aria-label="Racing number">
-          <span className={`mg-roundel${number == null ? ' empty' : ''}`} aria-hidden="true">
-            {number ?? '#'}
-          </span>
-          <div>
-            <p className="mg-label">Number</p>
-            <div className="mg-number-ctrl">
-              <button aria-label="Lower number" onClick={() => stepNumber(-1)}>
-                ‹
-              </button>
-              <b>{number == null ? 'None' : String(number).padStart(2, '0')}</b>
-              <button aria-label="Higher number" onClick={() => stepNumber(1)}>
-                ›
-              </button>
-              {number != null && (
-                <button className="mg-number-off" aria-label="Remove number" onClick={() => renumber(null)}>
-                  ✕
-                </button>
-              )}
-            </div>
+      {!rules && (
+        <>
+          {/* name and key numbers, centred over the car */}
+          <section className="mg-hero" ref={heroRef}>
+            <h1>
+              {words.length > 0 && <>{words.join(' ')} </>}
+              <em>{last}</em>
+            </h1>
+            <dl className="mg-strip">
+              {[
+                ['Top speed', car.specs.top, 'km/h'],
+                ['Power', car.specs.power, 'hp'],
+                ['0–100', car.specs.sprint, 's'],
+                ['Class', car.class, ''],
+              ].map(([label, v, unit]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {v}
+                    {unit && <small>{unit}</small>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mg-blurb">{car.blurb}</p>
+          </section>
+
+          {/* bottom: paint card and the 360° spin */}
+          <div className="mg-dock" ref={dockRef}>
+            {/* performance read-out down the left, like a HUD */}
+            <aside className="mg-perf" aria-label="Performance">
+              <p className="mg-label">
+              Performance <span className={`mg-feel feel-${feel.toLowerCase()}`}>{feel}</span>
+            </p>
+              {Object.entries(car.stats).map(([k, v]) => (
+                <div key={k} className="mg-perf-row">
+                    <span>{k}</span>
+                    <b>{v}</b>
+                    <i>
+                      <em style={{ width: `${v}%` }} />
+                    </i>
+                </div>
+              ))}
+            </aside>
+
+            <section className="mg-paint" aria-label="Paint">
+              {/* light sweep across the card each time the colour changes */}
+              <span className="mg-sheen" key={current.name} aria-hidden="true" />
+              <div className="mg-paint-now">
+                <span className={`mg-orb${current.hex ? '' : ' original'}`} style={current.hex ? { '--c': current.hex } : undefined} aria-hidden="true" />
+                <div>
+                  <p className="mg-label">Paint · {String(index + 1).padStart(2, '0')}/{COLORS.length}</p>
+                  <b key={current.name}>{current.name}</b>
+                </div>
+                <div className="mg-paint-arrows">
+                  <button aria-label="Previous colour" onClick={() => step(-1)}>
+                    ‹
+                  </button>
+                  <button aria-label="Next colour" onClick={() => step(1)}>
+                    ›
+                  </button>
+                </div>
+              </div>
+              <div className="mg-swatches" role="radiogroup" aria-label="Paint colour">
+                {COLORS.map((c) => (
+                  <button
+                    key={c.name}
+                    role="radio"
+                    aria-checked={c.hex === color}
+                    aria-label={c.name}
+                    title={c.name}
+                    className={`mg-swatch${c.hex === color ? ' on' : ''}${c.hex ? '' : ' original'}`}
+                    style={c.hex ? { '--c': c.hex } : undefined}
+                    onClick={() => paint(c.hex)}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* racing number stickers on the doors */}
+            <section className="mg-number" aria-label="Racing number">
+              <span className={`mg-roundel${number == null ? ' empty' : ''}`} aria-hidden="true">
+                {number ?? '#'}
+              </span>
+              <div>
+                <p className="mg-label">Number</p>
+                <div className="mg-number-ctrl">
+                  <button aria-label="Lower number" onClick={() => stepNumber(-1)}>
+                    ‹
+                  </button>
+                  <b>{number == null ? 'None' : String(number).padStart(2, '0')}</b>
+                  <button aria-label="Higher number" onClick={() => stepNumber(1)}>
+                    ›
+                  </button>
+                  {number != null && (
+                    <button className="mg-number-off" aria-label="Remove number" onClick={() => renumber(null)}>
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <button className={`mg-spin${spinning ? ' on' : ''}`} onClick={() => setSpinning((s) => !s)} aria-pressed={spinning}>
+              <span aria-hidden="true">⟲</span>
+              360°
+            </button>
           </div>
-        </section>
-
-        <button className={`mg-spin${spinning ? ' on' : ''}`} onClick={() => setSpinning((s) => !s)} aria-pressed={spinning}>
-          <span aria-hidden="true">⟲</span>
-          360°
-        </button>
-      </div>
+        </>
+      )}
     </div>
   )
 }

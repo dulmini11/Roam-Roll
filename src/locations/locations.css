@@ -58,6 +58,7 @@
 .pick-body { display: flex; flex-direction: column; gap: 10px; padding: 20px 20px 22px; flex: 1; }
 .pick-body h2 { font-family: var(--font-display); font-weight: 600; font-size: 22px; }
 .pick-body p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.pick-body .pick-goal { color: inherit; font-weight: 600; }
 .pick-tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin-bottom: 6px; }
 .pick-tags li {
   font-size: 12px;

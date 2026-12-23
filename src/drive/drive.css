@@ -1,38 +1,25 @@
-.dial {
+:root { --gauge: clamp(132px, 19vw, 236px); }
+.dial, .track-map {
   position: fixed;
-  right: clamp(12px, 2vw, 26px);
-  bottom: clamp(10px, 2vh, 22px);
-  width: clamp(130px, 15vw, 190px);
-  padding: 12px 12px 10px;
-  border-radius: 26px;
-  background: rgba(14, 9, 20, 0.72);
-  color: #f4eef8;
-  text-align: center;
-  backdrop-filter: blur(8px);
+  bottom: clamp(8px, 1.6vh, 18px);
+  width: var(--gauge);
+  height: var(--gauge);
   pointer-events: none;
 }
-.dial svg { display: block; width: 100%; }
-.dial path { fill: none; stroke-width: 11; stroke-linecap: round; }
-.dial-back { stroke: rgba(255, 255, 255, 0.13); }
-.dial-fill { stroke: var(--red); }
-.dial.is-drift .dial-fill { stroke: #ffb020; }
-.dial-text { position: absolute; left: 0; right: 0; top: 33%; }
-.dial-text b {
-  display: block;
-  font: 600 clamp(30px, 3.6vw, 46px) / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-.dial-text span { color: var(--muted); font-size: 12px; }
-.dial p { margin-top: -6px; font-size: 13px; font-weight: 600; }
+.dial { right: clamp(8px, 1.4vw, 20px); }
+.track-map { left: clamp(8px, 1.4vw, 20px); }
 
 .drive-keys {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  left: 50%;
+  bottom: 18px;
+  translate: -50% 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px 14px;
-  max-width: calc(100vw - 240px);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gauge) - 72px);
   padding: 9px 14px;
   border-radius: 16px;
   background: rgba(14, 9, 20, 0.62);
@@ -40,6 +27,11 @@
   font-size: 12.5px;
   list-style: none;
   pointer-events: none;
+  transition: opacity 0.6s;
+}
+.drive-keys.is-gone { opacity: 0; }
+@media (max-width: 820px) {
+  .drive-keys { bottom: calc(var(--gauge) + 24px); max-width: calc(100vw - 32px); }
 }
 .drive-keys kbd {
   display: inline-block;
@@ -52,23 +44,56 @@
   text-align: center;
 }
 
-.race-info {
+/* race numbers straight on the picture, over a soft shade so they read on a bright sky too */
+.hud-top {
+  --hud-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   position: fixed;
-  top: 70px;
-  left: 16px;
-  display: flex;
-  gap: 18px;
-  margin: 0;
-  padding: 9px 18px 10px;
-  border-radius: 18px;
-  background: rgba(14, 9, 20, 0.72);
-  color: #f4eef8;
-  backdrop-filter: blur(8px);
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 12px;
+  height: 170px;
+  padding: 14px clamp(14px, 2.2vw, 32px) 0;
+  background: linear-gradient(rgba(6, 5, 12, 0.58), rgba(6, 5, 12, 0.25) 55%, transparent);
+  color: #fff;
   pointer-events: none;
 }
-.race-info dt { color: var(--muted); font-size: 11.5px; }
-.race-info dd { margin: 0; font: 600 17px/1.25 var(--font-display); font-variant-numeric: tabular-nums; }
-.race-info .is-wide { min-width: 4.6em; }
+.hud-top[hidden] { display: none; }
+.hud { margin: 0; font-family: var(--hud-font); font-style: italic; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.hud-left { display: flex; gap: clamp(12px, 2.4vw, 34px); margin-left: 54px; /* after the back button */ }
+.hud dt {
+  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.82);
+}
+.hud dd {
+  margin: 0;
+  font-size: clamp(34px, 4.6vw, 60px);
+  font-weight: 700;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hud small { margin-left: 0.08em; font-size: 0.52em; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
+.hud-goal { grid-column: 2; min-width: clamp(110px, 17vw, 230px); text-align: center; }
+.hud-bar {
+  height: 6px;
+  margin-top: 7px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.24);
+  transform: skewX(-24deg);
+}
+.hud-bar i { display: block; height: 100%; background: #fff; transform-origin: left; }
+.hud-goal.is-danger dt, .hud-goal.is-danger dd, .hud-goal.is-danger small { color: #ff4d62; }
+.hud-goal.is-danger .hud-bar i { background: #ff2e47; box-shadow: 0 0 12px #ff2e47; }
+.hud-right { grid-column: 3; text-align: right; }
+@media (max-width: 560px) {
+  .hud-top { gap: 8px; }
+  .hud-left { margin-left: 46px; }
+  .hud dd { font-size: 30px; }
+}
 
 .race-big {
   position: fixed;
@@ -76,13 +101,13 @@
   right: 0;
   top: 24%;
   color: #fff;
-  font: 800 clamp(110px, 20vw, 220px) / 1 var(--font-display);
+  font: italic 700 clamp(130px, 25vw, 280px) / 1 'Barlow Condensed', 'Arial Narrow', sans-serif;
   text-align: center;
   text-shadow: 0 6px 40px rgba(14, 9, 20, 0.55);
   pointer-events: none;
   animation: race-pop 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
-.race-big.is-word { font-size: clamp(64px, 12vw, 140px); }
+.race-big.is-word { font-size: clamp(80px, 16vw, 190px); }
 @keyframes race-pop {
   from { transform: scale(1.6); opacity: 0; }
   30% { transform: none; opacity: 1; }
@@ -140,10 +165,7 @@
   .race-big, .results, .results-stars .is-on { animation: none; }
 }
 
-.race-info[hidden] { display: none; }
-.race-info .is-danger dt, .race-info .is-danger dd { color: #ff6b7d; }
-
-/* red and blue glow at the edges of the screen when the police car is close */
+/* red glow at the edges of the screen when the police car is close */
 .race-police {
   position: fixed;
   inset: 0;
@@ -151,7 +173,7 @@
   pointer-events: none;
   background:
     linear-gradient(90deg, rgba(255, 32, 48, 0.55), transparent 22%),
-    linear-gradient(270deg, rgba(42, 92, 255, 0.6), transparent 22%);
+    linear-gradient(270deg, rgba(255, 32, 48, 0.55), transparent 22%);
 }
 
 .brief {
@@ -162,4 +184,4 @@
   translate: -50% 0;
   width: min(760px, calc(100% - 32px));
 }
-.game-screen:has(.brief) :is(.dial, .drive-keys) { visibility: hidden; }
+.game-screen:has(.brief) :is(.dial, .track-map, .drive-keys) { visibility: hidden; }

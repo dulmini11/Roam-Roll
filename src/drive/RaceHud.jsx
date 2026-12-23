@@ -9,14 +9,14 @@ import { telemetry } from './telemetry'
 const SHOW_AFTER = 1300 // ms between the end of the race and the results
 const PLACES = ['1st', '2nd', '3rd', '4th']
 
-const GAUGE = { time: 'Time left', checkpoints: 'Time left', rivals: 'Place', damage: 'Wall hits', police: 'Police' }
-// the location's own number: [text, is it getting dangerous?]
+const GAUGE = { time: 'Time left', checkpoints: 'Time left', damage: 'Wall hits', police: 'Police' }
+const POLICE_SEES = 60 // metres at which the police bar starts to fill
+// the number that decides this challenge: [text, small text after it, how full the bar is, is it getting dangerous?]
 function gauge(race) {
-  const { rule } = race
-  if (rule.type === 'rivals') return [`${PLACES[race.place - 1]} of ${race.rivals.length + 1}`, false]
-  if (rule.type === 'damage') return [`${race.hits} of ${rule.hits}`, race.hits >= rule.hits - 3]
-  if (rule.type === 'police') return [race.policeAway == null ? '–' : `${Math.round(race.policeAway)} m`, race.policeAway != null && race.policeAway < 18]
-  return [clockText(race.timeLeft), race.timeLeft < 10]
+  const { rule, timeLeft, hits, policeAway } = race
+  if (rule.type === 'damage') return [hits, `/${rule.hits}`, hits / rule.hits, hits >= rule.hits - 3]
+  if (rule.type === 'police') return policeAway == null ? ['–', '', 0, false] : [Math.max(0, Math.round(policeAway)), 'm', 1 - policeAway / POLICE_SEES, policeAway < 18]
+  return [clockText(timeLeft), '', timeLeft / (rule.limit ?? rule.first), timeLeft < 10]
 }
 
 const FAILED = {
@@ -33,7 +33,10 @@ export default function RaceHud({ location, picked }) {
   const plan = modes[mode]
   const lap = useRef()
   const time = useRef()
+  const place = useRef()
   const own = useRef()
+  const unit = useRef()
+  const bar = useRef()
   const flash = useRef()
   const [big, setBig] = useState(null) // '3', '2', '1', 'Go!', 'Finish!' … in the middle of the screen
   const [wrong, setWrong] = useState(false)
@@ -49,11 +52,16 @@ export default function RaceHud({ location, picked }) {
       id = requestAnimationFrame(draw)
       const race = telemetry.race
       if (!race) return
-      lap.current.textContent = `${race.lap}/${race.laps}`
+      lap.current.textContent = race.lap
       time.current.textContent = clockText(race.time)
-      const [text, danger] = gauge(race)
-      own.current.textContent = text
-      own.current.parentNode.classList.toggle('is-danger', danger && race.phase === 'racing')
+      if (place.current) place.current.textContent = race.place
+      if (own.current) {
+        const [text, after, fill, danger] = gauge(race)
+        own.current.textContent = text
+        unit.current.textContent = after
+        bar.current.style.transform = `scaleX(${Math.min(1, Math.max(0, fill))})`
+        own.current.closest('.hud').classList.toggle('is-danger', danger && race.phase !== 'countdown')
+      }
       if (flash.current) flash.current.style.opacity = race.phase === 'racing' && race.policeAway != null ? Math.min(1, Math.max(0, (32 - race.policeAway) / 24)) : 0
       if (race.gate > gate && race.phase === 'racing') bonusUntil = now + 1000
       gate = race.gate
@@ -95,11 +103,21 @@ export default function RaceHud({ location, picked }) {
   return (
     <>
       {plan.rule.type === 'police' && <div className="race-police" ref={flash} aria-hidden="true" />}
-      <dl className="race-info" hidden={brief}>
-        <div><dt>Lap</dt><dd ref={lap}>1</dd></div>
-        <div><dt>{GAUGE[plan.rule.type]}</dt><dd ref={own} className="is-wide">–</dd></div>
-        <div><dt>Time</dt><dd ref={time} className="is-wide">0:00.0</dd></div>
-      </dl>
+      <div className="hud-top" hidden={brief}>
+        <dl className="hud hud-left">
+          {plan.rule.type === 'rivals' && <div><dt>Position</dt><dd><span ref={place}>1</span><small>/{plan.rule.cars.length + 1}</small></dd></div>}
+          <div><dt>Lap</dt><dd><span ref={lap}>1</span><small>/{laps}</small></dd></div>
+        </dl>
+        {plan.rule.type !== 'rivals' && (
+          <dl className="hud hud-goal">
+            <div><dt>{GAUGE[plan.rule.type]}</dt><dd><span ref={own}>–</span><small ref={unit} /></dd></div>
+            <div className="hud-bar" aria-hidden="true"><i ref={bar} /></div>
+          </dl>
+        )}
+        <dl className="hud hud-right">
+          <div><dt>Time</dt><dd ref={time}>0:00.0</dd></div>
+        </dl>
+      </div>
       {big && !result && <div className={`race-big${big.length > 1 ? ' is-word' : ''}`} key={big} role="status">{big}</div>}
       {wrong && <div className="race-wrong" role="alert">Wrong way! Turn round</div>}
       {brief && (

@@ -1,4 +1,5 @@
 import { makePath } from '../drive/path'
+import { RULES } from '../locations/rules'
 import { roadside, sampleCurve } from './Circuit'
 import { circuit, ROAD_WIDTH } from './layout'
 
@@ -18,6 +19,7 @@ export const track = {
       return side.verge(i) + sand + (sand > 1 ? -0.3 : 0.5) // tyres stand in front of the barrier in corners
     },
   }),
+  ...RULES.island,
   lift: 0.08,
   pace: 0.8,
 }

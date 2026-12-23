@@ -1,4 +1,5 @@
 import { makePath } from '../drive/path'
+import { RULES } from '../locations/rules'
 import { track as curve } from './layout'
 
 const LENGTH = curve.getLength()
@@ -10,6 +11,7 @@ export const track = {
     // a scaffold stands at the kerb about 4.6 km into the lap
     wall: (u) => (Math.abs(u * LENGTH - 4600) < 22 ? 8.4 : 11.5),
   }),
+  ...RULES.miami,
   lift: 0.05,
   pace: 1.15,
   fence: true,

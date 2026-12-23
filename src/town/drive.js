@@ -1,4 +1,5 @@
 import { makePath } from '../drive/path'
+import { RULES } from '../locations/rules'
 import { sampleCurve } from '../island/Circuit'
 import { track as curve, ROAD_WIDTH } from './layout'
 import { roadside } from './TownTrack'
@@ -30,6 +31,7 @@ export const track = {
     start: [0, 74],
     wall: (u, k) => room[k > 0 ? 0 : 1][Math.round(u * N) % N],
   }),
+  ...RULES.town,
   lift: 0.08,
   pace: 0.8,
 }

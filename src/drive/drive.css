@@ -51,3 +51,115 @@
   font: 600 11.5px var(--font-body);
   text-align: center;
 }
+
+.race-info {
+  position: fixed;
+  top: 70px;
+  left: 16px;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 9px 18px 10px;
+  border-radius: 18px;
+  background: rgba(14, 9, 20, 0.72);
+  color: #f4eef8;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.race-info dt { color: var(--muted); font-size: 11.5px; }
+.race-info dd { margin: 0; font: 600 17px/1.25 var(--font-display); font-variant-numeric: tabular-nums; }
+.race-info .is-wide { min-width: 4.6em; }
+
+.race-big {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 24%;
+  color: #fff;
+  font: 800 clamp(110px, 20vw, 220px) / 1 var(--font-display);
+  text-align: center;
+  text-shadow: 0 6px 40px rgba(14, 9, 20, 0.55);
+  pointer-events: none;
+  animation: race-pop 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.race-big.is-word { font-size: clamp(64px, 12vw, 140px); }
+@keyframes race-pop {
+  from { transform: scale(1.6); opacity: 0; }
+  30% { transform: none; opacity: 1; }
+}
+
+.race-wrong {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 600 20px var(--font-display);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.results {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: rgba(8, 5, 12, 0.55);
+  animation: results-in 0.35s both;
+}
+.results-card {
+  width: min(460px, 100%);
+  padding: 28px 28px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  background: rgba(18, 12, 26, 0.94);
+  color: #f4eef8;
+  text-align: center;
+}
+.results-card > p { margin: 0; color: var(--muted); font-size: 14px; }
+.results-card h2 { margin: 4px 0 14px; font: 700 34px/1.1 var(--font-display); }
+.results-stars { display: flex; justify-content: center; gap: 10px; }
+.results-stars svg { width: 54px; fill: rgba(255, 255, 255, 0.12); }
+.results-stars .is-on { fill: #ffc531; animation: race-pop 0.6s calc(var(--k) * 0.16s) both; }
+.results-score { display: block; margin-top: 14px; font: 700 46px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.results-note { color: var(--muted); font-size: 14px; }
+.results-card dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 22px; }
+.results-card dt { color: var(--muted); font-size: 12.5px; }
+.results-card dd { margin: 2px 0 0; font: 600 19px var(--font-display); font-variant-numeric: tabular-nums; }
+.results-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.results-actions .btn:first-child { flex: 1 0 100%; justify-content: center; }
+.results-actions .btn { flex: 1; justify-content: center; white-space: nowrap; }
+@keyframes results-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .race-big, .results, .results-stars .is-on { animation: none; }
+}
+
+.race-info[hidden] { display: none; }
+.race-info .is-danger dt, .race-info .is-danger dd { color: #ff6b7d; }
+
+/* red and blue glow at the edges of the screen when the police car is close */
+.race-police {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255, 32, 48, 0.55), transparent 22%),
+    linear-gradient(270deg, rgba(42, 92, 255, 0.6), transparent 22%);
+}
+
+.brief {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 7;
+  translate: -50% 0;
+  width: min(760px, calc(100% - 32px));
+}
+.game-screen:has(.brief) :is(.dial, .drive-keys) { visibility: hidden; }

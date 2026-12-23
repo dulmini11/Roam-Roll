@@ -108,9 +108,10 @@ export default function PlayerCar({ track, mode, active }) {
   useEffect(() => {
     if (import.meta.env.DEV) window.__drive = { state, spec, path, pace, keys, cam, race }
     telemetry.race = race.current
+    telemetry.map = { path, car: state }
     telemetry.restart = telemetry.choose = false
     telemetry.go = null
-    return () => Object.assign(telemetry, { kmh: 0, ratio: 0, drifting: false, reverse: false, race: null })
+    return () => Object.assign(telemetry, { kmh: 0, ratio: 0, drifting: false, reverse: false, race: null, map: null, gas: false })
   }, [])
 
   useFrame((_, delta) => {
@@ -147,6 +148,7 @@ export default function PlayerCar({ track, mode, active }) {
     const top = spec.maxSpeed * pace
     const ratio = Math.min(1, Math.abs(state.speed) / top)
     telemetry.ratio = ratio
+    telemetry.gas = !!k.gas
     telemetry.kmh = ratio * car.specs.top // the meter shows the car's real-world speed
     telemetry.drifting = Math.abs(state.slip) > 2.6
     telemetry.reverse = state.speed < -0.3

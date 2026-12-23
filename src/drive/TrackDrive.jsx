@@ -1,12 +1,14 @@
 import Barriers from './Barriers'
+import { CheckpointGate } from './Opponents'
 import PlayerCar from './PlayerCar'
 
 /** Driving on any location's track (see each location's drive.js). fence = add the low white fence */
-export default function TrackDrive({ track, active }) {
+export default function TrackDrive({ track, mode, active }) {
   return (
     <>
       {track.fence && <Barriers path={track.path} />}
-      <PlayerCar track={track} active={active} />
+      {track.modes.map((m, k) => m.rule.type === 'checkpoints' && <CheckpointGate key={k} track={track} rule={m.rule} />)}
+      <PlayerCar track={track} mode={mode} active={active} />
     </>
   )
 }

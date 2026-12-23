@@ -8,7 +8,9 @@ import { driveSpecs } from '../shared/driving'
 import { getCarColor, getCarNumber, getSelectedCarId } from '../shared/selectedCar'
 import { useDriveKeys } from './controls'
 import { locate, wallAt } from './path'
+import Opponents, { pickRivals } from './Opponents'
 import { makeCar, placeOnRoad, stepCar } from './physics'
+import { makeRace, stepRace } from './race'
 import { telemetry } from './telemetry'
 
 const STEP = 1 / 120
@@ -76,50 +78,69 @@ function Headlights({ scale }) {
 
 /**
  * The player's chosen car (with its paint and number) on a track, and the camera behind it.
- * track: { path, lift, pace } — path from makePath, lift = road surface above the path, pace = speed scale,
+ * mode = number of the chosen rule, or null to choose here before the start
+ * track: { path, laps, par, modes, lift, pace } — path from makePath, lift = road surface above the path, pace = speed scale,
  * shine = how strongly the car reflects light (lower at night), lamps = headlights on,
  * boxed = keep the camera between the barriers too (for tunnels and high walls)
  */
-export default function PlayerCar({ track, active }) {
+export default function PlayerCar({ track, mode, active }) {
   const { path, lift = 0, pace = 1, shine = 1, lamps = false, boxed = false } = track
   const car = useMemo(() => CARS.find((c) => c.id === getSelectedCarId()), [])
   const spec = useMemo(() => driveSpecs(car), [car])
   const keys = useDriveKeys()
   const camera = useThree((s) => s.camera)
-  const state = useMemo(() => makeCar(path), [path])
+  const state = useMemo(() => makeCar(), [])
+  const race = useRef(null)
+  race.current ??= makeRace(track, state, spec, mode ?? 0, mode == null) // places the car on the start line
+  // every mode's cars are ready from the start, so nothing has to load after choosing
+  const rivals = useMemo(() => track.modes.map((m) => pickRivals(m.rule, car.id)), [track, car])
+  const rivalGroups = useMemo(() => track.modes.map(() => ({ current: [] })), [track])
+  const all = useRef()
   const body = useRef()
   const lean = useRef()
-  const cam = useRef({ h: state.h, dist: 7, slope: 0, shake: 0, left: 0, spot: {} }).current
+  const cam = useRef({ h: state.h, dist: 7, slope: 0, shake: 0, left: 0, orbit: 0, spot: {} }).current
   const shadow = useBlobShadow()
-  useReflections(body, shine)
+  useReflections(all, shine)
 
   useLayoutEffect(() => {
     body.current.traverse((o) => o.isMesh && (o.castShadow = false))
   })
   useEffect(() => {
-    if (import.meta.env.DEV) window.__drive = { state, spec, path, pace, keys, cam }
-    return () => Object.assign(telemetry, { kmh: 0, ratio: 0, drifting: false, reverse: false })
+    if (import.meta.env.DEV) window.__drive = { state, spec, path, pace, keys, cam, race }
+    telemetry.race = race.current
+    telemetry.restart = telemetry.choose = false
+    telemetry.go = null
+    return () => Object.assign(telemetry, { kmh: 0, ratio: 0, drifting: false, reverse: false, race: null })
   }, [])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
     const k = keys.current
+    if (telemetry.restart || telemetry.choose || telemetry.go != null) {
+      telemetry.race = race.current = makeRace(track, state, spec, telemetry.go ?? race.current.mode, telemetry.choose)
+      telemetry.restart = telemetry.choose = false
+      telemetry.go = null
+      cam.h = state.h
+    }
+    const racing = active && race.current.phase === 'racing'
+    const finished = race.current.phase === 'finished'
     if (k.reset) {
       k.reset = false
-      if (active) {
+      if (racing) {
         placeOnRoad(state, path, state.spot.i)
         cam.h = state.h
       }
     }
     const input = {
-      gas: active && k.gas ? 1 : 0,
-      brake: active && k.brake ? 1 : 0,
-      steer: active ? (k.left ? 1 : 0) - (k.right ? 1 : 0) : 0,
-      drift: !!(active && k.drift),
+      gas: racing && k.gas ? 1 : 0,
+      brake: racing && k.brake ? 1 : finished && state.speed > 0.5 ? 0.7 : 0, // rolls to a stop after the finish
+      steer: racing || finished ? (k.left ? 1 : 0) - (k.right ? 1 : 0) : 0,
+      drift: !!(racing && k.drift),
     }
     let impact = 0
     for (cam.left += dt; cam.left >= STEP; cam.left -= STEP) {
       stepCar(state, input, spec, path, pace, STEP)
+      if (active) stepRace(race.current, state, track, STEP)
       impact = Math.max(impact, state.impact)
     }
 
@@ -142,13 +163,25 @@ export default function PlayerCar({ track, active }) {
     lean.current.rotation.z = damp(lean.current.rotation.z, THREE.MathUtils.clamp(state.yaw * state.speed * 0.0028, -0.05, 0.05), 8, dt)
     lean.current.rotation.x = damp(lean.current.rotation.x, THREE.MathUtils.clamp(-state.push * 0.0016, -0.022, 0.03), 7, dt)
 
+    // (all of them while loading, so the graphics card has them ready)
+    rivalGroups.forEach(({ current }, m) => current.forEach((g) => g && (g.visible = !active || m === race.current.mode)))
+    race.current.rivals.forEach(({ car: r }, n) => {
+      const g = rivalGroups[race.current.mode].current[n]
+      if (!g) return
+      g.position.set(r.x * S, r.spot.y * S + lift, r.z * S)
+      g.rotation.set(-Math.atan(path.slope[r.spot.i]), r.h, 0, 'YXZ')
+    })
+
     // chase camera: swings round a little late, and pulls back and widens with speed
     const turn = Math.atan2(Math.sin(state.h - cam.h), Math.cos(state.h - cam.h))
     cam.h += turn * (1 - Math.exp(-5.5 * dt))
     cam.dist = damp(cam.dist, 6.6 + ratio * 1.3, 3, dt)
     cam.shake = damp(Math.max(cam.shake, Math.min(0.22, impact * 0.02)), 0, 7, dt)
-    const sx = Math.sin(cam.h)
-    const sz = Math.cos(cam.h)
+    // from the front while the goal card shows (so you see who's behind you) and when looking back with B
+    cam.orbit = race.current.phase === 'brief' ? Math.PI - 0.45 : damp(cam.orbit > 1.6 && !k.back ? 1.6 : cam.orbit, 0, 7, dt)
+    const from = k.back && race.current.phase !== 'brief' ? cam.h + Math.PI : cam.h + cam.orbit
+    const sx = Math.sin(from)
+    const sz = Math.cos(from)
     const jolt = (Math.random() - 0.5) * cam.shake
     let cx = state.x - sx * cam.dist
     let cz = state.z - sz * cam.dist
@@ -158,7 +191,7 @@ export default function PlayerCar({ track, active }) {
       if (over > 0) (cx -= at.nx * over), (cz -= at.nz * over)
     }
     camera.position.set((cx + jolt) * S, ground + (2.7 - cam.slope * cam.dist * 0.85 + jolt) * S, cz * S)
-    camera.lookAt((state.x + sx * 5) * S, ground + (0.9 + cam.slope * 4) * S, (state.z + sz * 5) * S)
+    camera.lookAt((state.x + sx * 5) * S, ground + ((race.current.phase === 'brief' ? -0.9 : 0.9) + cam.slope * 4) * S, (state.z + sz * 5) * S)
     const fov = 58 + ratio * 14
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = damp(camera.fov, fov, 4, dt)
@@ -167,24 +200,29 @@ export default function PlayerCar({ track, active }) {
   })
 
   return (
-    <group ref={body} scale={path.scale}>
-      <mesh material={shadow} position-y={0.05} rotation-x={-Math.PI / 2} renderOrder={1}>
-        <planeGeometry args={[3, 5.7]} />
-      </mesh>
-      {lamps && <Headlights scale={path.scale} />}
-      <group ref={lean}>
-        {/* models are normalised nose-along-X; `flip` ones face the other way */}
-        <group position-y={0.02} rotation-y={-Math.PI / 2 + (car.flip ? Math.PI : 0)}>
-          <CarModel
-            url={car.model}
-            length={LENGTH}
-            paint={car.paint}
-            hide={car.hide}
-            body={car.body}
-            color={getCarColor(car.id)}
-            number={getCarNumber(car.id)}
-            numberAt={car.flip ? 0.12 : -0.12}
-          />
+    <group ref={all}>
+      {track.modes.map((m, k) => (
+        <Opponents key={k} cars={rivals[k]} police={m.rule.type === 'police'} refs={rivalGroups[k]} shadow={shadow} scale={path.scale} />
+      ))}
+      <group ref={body} scale={path.scale}>
+        <mesh material={shadow} position-y={0.05} rotation-x={-Math.PI / 2} renderOrder={1}>
+          <planeGeometry args={[3, 5.7]} />
+        </mesh>
+        {lamps && <Headlights scale={path.scale} />}
+        <group ref={lean}>
+          {/* models are normalised nose-along-X; `flip` ones face the other way */}
+          <group position-y={0.02} rotation-y={-Math.PI / 2 + (car.flip ? Math.PI : 0)}>
+            <CarModel
+              url={car.model}
+              length={LENGTH}
+              paint={car.paint}
+              hide={car.hide}
+              body={car.body}
+              color={getCarColor(car.id)}
+              number={getCarNumber(car.id)}
+              numberAt={car.flip ? 0.12 : -0.12}
+            />
+          </group>
         </group>
       </group>
     </group>

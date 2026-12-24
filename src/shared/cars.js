@@ -2,7 +2,6 @@
 // class: Hyper | Super | Race | Street — used by the Garage filter
 // specs: showroom numbers (top speed km/h, power hp, 0–100 km/h seconds)
 // stats: 0–100 bars for the game
-// `heavy` marks very large files so the page can warn before loading.
 // `hide` lists extra parts inside a file (floors, stands) that aren't the car.
 // `flip` turns models built facing backwards so side cars in the Garage show their front.
 // `body` matches the name of the car's body-paint material, the part the colour picker repaints.
@@ -84,7 +83,6 @@ export const CARS = [
     model: '/models/cars/street.glb',
     body: '^PAINTMAIN$',
     glow: '#ec4899',
-    heavy: true,
     // this file also contains a floor plane and a display stand — hide them
     hide: ['Object_174', 'Object_59', 'Object_60'],
     flip: true, // this model is built facing the other way; turn it so its nose faces you
@@ -134,7 +132,6 @@ export const CARS = [
     model: '/models/cars/turbo_legend.glb',
     body: '^color_11\\.007_3$',
     glow: '#e11d48',
-    heavy: true,
     blurb: 'The turbo-era champion that won almost every race.',
     specs: { top: 335, power: 650, sprint: 2.7 },
     stats: { speed: 93, accel: 95, handling: 96 },
@@ -146,7 +143,6 @@ export const CARS = [
     model: '/models/cars/gt_striker.glb',
     body: '^EXT_Carpaint_Inst',
     glow: '#3b82f6',
-    heavy: true,
     blurb: 'Endurance GT racer with a giant wing and a calm head.',
     specs: { top: 300, power: 550, sprint: 3.0 },
     stats: { speed: 88, accel: 87, handling: 95 },

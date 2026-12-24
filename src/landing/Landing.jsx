@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useProgress } from '@react-three/drei'
 import CarStage from './CarStage'
 import { CARS } from '../shared/cars'
-import { LOCATIONS } from '../locations/locations'
+import { isOpen, LOCATIONS, lockText } from '../locations/locations'
 import LocationArt from '../locations/LocationArt'
+import LockChain from '../locations/LockChain'
 import './landing.css'
 
 // download progress while a newly picked car loads
@@ -35,6 +36,7 @@ export default function Landing() {
         <nav className="nav-pill">
           <a href="#top" className="active">Home</a>
           <a href="#/garage">Garage</a>
+          <a href="#/progress">My progress</a>
           <a href="#locations">Locations</a>
           <a href="#about">About</a>
         </nav>
@@ -177,17 +179,18 @@ export default function Landing() {
           {LOCATIONS.map((l) => (
             <a
               key={l.id}
-              className={`loc-card ${l.available ? '' : 'locked'}`}
-              href={l.available ? `#/garage/${l.id}` : undefined}
-              aria-disabled={!l.available}
+              className={`loc-card ${isOpen(l) ? '' : 'locked'}`}
+              href={isOpen(l) ? `#/garage/${l.id}` : undefined}
+              aria-disabled={!isOpen(l)}
             >
               <LocationArt kind={l.art} />
+              {!isOpen(l) && <LockChain />}
               <div className="loc-body">
                 <span className="loc-num">{l.number}</span>
                 <h3>{l.name}</h3>
-                <p>{l.tagline}</p>
+                <p>{!isOpen(l) && l.available ? lockText(l) : l.tagline}</p>
               </div>
-              <span className="loc-badge">{l.available ? 'Play' : 'Coming soon'}</span>
+              <span className="loc-badge">{isOpen(l) ? 'Play' : l.available ? 'Locked' : 'Coming soon'}</span>
             </a>
           ))}
         </div>

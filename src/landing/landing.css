@@ -425,7 +425,6 @@
   box-shadow: 0 20px 50px -20px rgba(255, 46, 77, 0.7);
 }
 .loc-card.locked { cursor: default; }
-.loc-card.locked .loc-art { filter: grayscale(0.85) brightness(0.55); }
 .loc-art { display: block; width: 100%; aspect-ratio: 5 / 3; height: auto; }
 .loc-photo { object-fit: cover; background: #1a1424; }
 .loc-body { padding: 18px 18px 22px; }

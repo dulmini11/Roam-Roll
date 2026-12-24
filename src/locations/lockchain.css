@@ -1,0 +1,35 @@
+.lock-chain {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: 92px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lock-chain img {
+  position: absolute;
+  top: -4%;
+  right: 6px;
+  width: auto;
+  height: 108%; /* the end links run past the card's edges, as if the chain goes on */
+  transform: translateY(-102%);
+  transform-origin: 50% 0;
+  transition: transform 0.3s ease-in;
+}
+:is(.locked, .has-lock):hover > .lock-chain img {
+  transform: none;
+  transition: transform 0.6s cubic-bezier(0.2, 1.15, 0.35, 1);
+}
+.locked { cursor: not-allowed; }
+/* no pointer to hover with (phones): the chain always hangs there */
+@media (hover: none) {
+  .lock-chain img { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock-chain img, :is(.locked, .has-lock):hover > .lock-chain img { transition: none; }
+}
+/* the garage stage: clear of the next-car arrow, ending behind the info card */
+.has-lock > .lock-chain { right: 84px; bottom: var(--inset); width: 140px; }
+@media (max-width: 760px) {
+  .has-lock > .lock-chain { right: 0; }
+}

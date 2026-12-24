@@ -1,3 +1,5 @@
+import { getBest } from '../shared/scores'
+
 // All locations. Only `available` ones can be played; the rest show as "coming soon".
 // `world` picks the 3D world, `view` sets the starting camera and sky colour.
 export const LOCATIONS = [
@@ -41,6 +43,7 @@ export const LOCATIONS = [
   },
   {
     id: 'town',
+    needs: ['island'], // locations to pass first
     number: '04',
     name: 'Downtown Speedway',
     tagline: 'A big oval and a twisty infield in one lap, right in the middle of a busy town.',
@@ -57,6 +60,7 @@ export const LOCATIONS = [
   },
   {
     id: 'night',
+    needs: ['town'], // locations to pass first
     number: '05',
     name: 'Neon Nights',
     tagline: 'A night street race through a glowing city — tight corners, walls and neon everywhere.',
@@ -72,6 +76,7 @@ export const LOCATIONS = [
   },
   {
     id: 'miami',
+    needs: ['night'], // locations to pass first
     number: '06',
     name: 'Ocean Avenue',
     tagline: 'A long, fast lap past palm trees, art-deco shops and glass towers, over two bridges by the sea.',
@@ -105,5 +110,19 @@ export const LOCATIONS = [
   },
 ]
 
+const passed = (id) => !!getBest(id)
+// dev only: ?demo films any location
+const unlocked = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
+
+/** Can the player drive here? Built, and every location it needs is passed (one already passed stays open) */
+export const isOpen = (l) => l.available && (unlocked || passed(l.id) || (l.needs ?? []).every(passed))
+
+/** What a closed card says: "Pass Maple Village and Mini Raceway to open" */
+export function lockText(l) {
+  if (!l.available) return 'Coming soon'
+  const left = l.needs.filter((id) => !passed(id)).map((id) => LOCATIONS.find((x) => x.id === id).name)
+  return `Pass ${left.join(' and ')} to open`
+}
+
 /** The open location a player is on the way to, or undefined */
-export const openLocation = (id) => LOCATIONS.find((l) => l.id === id && l.available)
+export const openLocation = (id) => LOCATIONS.find((l) => l.id === id && isOpen(l))

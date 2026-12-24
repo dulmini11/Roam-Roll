@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
-import { openLocation } from '../locations/locations'
+import { LOCATIONS, lockText, openLocation } from '../locations/locations'
 import { RULES } from '../locations/rules'
 import { clipUrl } from './clips'
 import DriveHud from '../drive/DriveHud'
@@ -148,9 +148,10 @@ export default function Game({ locationId, mode }) {
   const settled = useSettled(store)
 
   if (!World) {
+    const closed = LOCATIONS.find((l) => l.id === locationId)
     return (
       <div className="game-missing">
-        <p>That location isn't open yet.</p>
+        <p>{closed?.available ? `${closed.name} is locked. ${lockText(closed)}.` : "That location isn't open yet."}</p>
         <a className="btn btn-primary" href="#/play">Choose a location</a>
       </div>
     )

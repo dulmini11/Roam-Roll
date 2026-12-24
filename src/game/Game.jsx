@@ -3,8 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { openLocation } from '../locations/locations'
 import { RULES } from '../locations/rules'
-import { CARS } from '../shared/cars'
-import { getSelectedCarId } from '../shared/selectedCar'
+import { clipUrl } from './clips'
 import DriveHud from '../drive/DriveHud'
 import RaceHud from '../drive/RaceHud'
 import { isPending } from '../shared/Pending'
@@ -77,8 +76,15 @@ function useSettled(store) {
   }
 }
 
+const CLIP_WAIT = 2500 // ms the location waits for its video to start; after that it loads anyway
+
 // full-screen loading card until the location's models have arrived, then fades away
-function LoadingScreen({ name, world, ready, beforeLeave, onLeave }) {
+function LoadingScreen({ name, world, ready, beforeLeave, onLeave, onClip }) {
+  const [src] = useState(() => clipUrl(world))
+  useEffect(() => {
+    const t = setTimeout(onClip, CLIP_WAIT)
+    return () => clearTimeout(t)
+  }, [])
   const { active, progress } = useProgress()
   const [done, setDone] = useState(false)
   const [started, setStarted] = useState(false)
@@ -107,11 +113,12 @@ function LoadingScreen({ name, world, ready, beforeLeave, onLeave }) {
   const pct = leaving ? 100 : Math.round(started ? progress : 0)
   return (
     <div className={`game-loading${leaving ? ' is-done' : ''}`}>
-      {/* a short clip of a car lapping this location plays behind the progress; its still shows at once */}
+      {/* a short flight through this location plays behind the progress; the location's files wait for it to start */}
       <video
         className="game-loading-video"
-        src={`/clips/${world}.webm`}
-        poster={`/thumbs/${world}.jpg`}
+        src={src}
+        onPlaying={onClip}
+        onError={onClip}
         autoPlay
         muted
         loop
@@ -133,6 +140,7 @@ export default function Game({ locationId, mode }) {
   const picked = RULES[locationId]?.modes[mode] ? Number(mode) : null // the rule chosen in the garage
   const World = location && WORLDS[location.world]
   const [readyId, setReadyId] = useState(null)
+  const [clipId, setClipId] = useState(null) // the location's files start loading once its video plays
   const [startedId, setStartedId] = useState(null) // the car can move once the loading screen goes
   // while driving, picture sharpness follows the computer: lower if it can't keep up, higher if it can
   const [sharp, setSharp] = useState(1)
@@ -166,7 +174,7 @@ export default function Game({ locationId, mode }) {
           if (import.meta.env.DEV) window.__r3f = state
         }}
       >
-        <Suspense fallback={null}>
+        {clipId === location.id && <Suspense fallback={null}>
           <World />
           {Drive && started && (
             <PerformanceMonitor
@@ -181,11 +189,11 @@ export default function Game({ locationId, mode }) {
           {Drive && <Drive mode={picked} active={started} />}
           <WorldReady key={location.id} onReady={() => setReadyId(location.id)} />
           {demo && <DemoLap world={location.world} />}
-        </Suspense>
+        </Suspense>}
       </Canvas>
 
-      <div className="game-top">
-        <a className="game-back" href="#/play">← Locations</a>
+      <div className={`game-top${Drive && started ? ' is-racing' : ''}`}>
+        <a className="game-back" href="#/play" aria-label="Back to locations">← <span>Locations</span></a>
         <div className="game-place">
           <span>Location {location.number}</span>
           <b>{location.name}</b>
@@ -193,11 +201,11 @@ export default function Game({ locationId, mode }) {
       </div>
       {Drive && started && (
         <>
-          <DriveHud car={CARS.find((c) => c.id === getSelectedCarId())} />
+          <DriveHud />
           <RaceHud location={location} picked={picked} />
         </>
       )}
-      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} beforeLeave={() => !Drive || settled()} onLeave={() => setStartedId(location.id)} />
+      <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} ready={readyId === location.id} beforeLeave={() => !Drive || settled()} onLeave={() => setStartedId(location.id)} onClip={() => setClipId(location.id)} />
     </div>
   )
 }

@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { CARS } from '../shared/cars'
 import { openLocation } from '../locations/locations'
+import { preloadClip } from '../game/clips'
 import RuleCards from '../locations/RuleCards'
 import { RULES } from '../locations/rules'
 import { getBest } from '../shared/scores'
@@ -67,6 +68,9 @@ function HudArcs() {
 /** "My Garage": the car you picked, parked in a warehouse — look around it and change its colour */
 export default function MyGarage({ locationId, choosing }) {
   const place = openLocation(locationId) // set when the player is on the way to a location
+  useEffect(() => {
+    if (place) preloadClip(place.world)
+  }, [place])
   const rules = choosing && place // last step before the race: pick a rule, with the garage still behind
   const best = rules && getBest(place.id)
   const car = CARS.find((c) => c.id === getSelectedCarId())

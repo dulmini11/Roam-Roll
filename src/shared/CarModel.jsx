@@ -1,9 +1,11 @@
-import { useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CARS } from './cars'
+import { warmUp } from './warmUp'
 
 /**
  * Copies a material and tones its colour (including texture colour) in the shader:
@@ -72,8 +74,8 @@ function drawNumber(canvas, n) {
   ctx.fillText(text, S / 2, S * 0.53)
 }
 
-function isShown(o) {
-  for (let p = o; p; p = p.parent) if (!p.visible) return false
+function isShown(o, root) {
+  for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false
   return true
 }
 
@@ -89,7 +91,7 @@ function buildDecals(wrap, length, along = 0) {
   const box = new THREE.Box3()
   const m = new THREE.Matrix4()
   wrap.traverse((o) => {
-    if (!o.isMesh || !isShown(o) || o.userData.isDecal) return
+    if (!o.isMesh || !isShown(o, wrap) || o.userData.isDecal) return
     const mat = Array.isArray(o.material) ? o.material[0] : o.material
     if (mat && mat.transparent && mat.opacity < 0.9) return // skip glass
     meshes.push(o)
@@ -151,8 +153,9 @@ function visibleBox(root) {
 /**
  * Loads a car .glb and normalises it: length along X, sitting on y = 0,
  * centred, and scaled to `length` metres — so any model drops in the same way.
+ * With `onReady` it stays hidden until the graphics card has everything, then calls onReady().
  */
-export default function CarModel({ url, length = 4.6, paint, hide, body, color, number = null, numberAt = 0, ...props }) {
+export default function CarModel({ url, length = 4.6, paint, hide, body, color, number = null, numberAt = 0, onReady, ...props }) {
   const { scene } = useGLTF(url)
 
   const model = useMemo(() => {
@@ -227,6 +230,22 @@ export default function CarModel({ url, length = 4.6, paint, hide, body, color, 
     document.fonts?.ready.then(draw)
     d.mesh.visible = true
   }, [model, number, length, numberAt])
+
+  const three = useThree()
+  const hold = !!onReady
+  useLayoutEffect(() => {
+    if (hold) model.visible = false
+  }, [model, hold])
+  useEffect(() => {
+    if (!hold) return
+    let alive = true
+    warmUp(three.gl, three.scene, three.camera, model, () => alive).then(() => {
+      if (!alive) return
+      model.visible = true
+      onReady()
+    })
+    return () => (alive = false)
+  }, [model, hold]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return <primitive object={model} {...props} />
 }

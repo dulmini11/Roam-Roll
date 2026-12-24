@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
@@ -22,12 +22,26 @@ function useLerpColor(color) {
   return c
 }
 
+// cars already loaded and prepared: these show straight away
+const seen = new Set()
+
 /**
  * One car on the row; slides to its slot. The centre one sits on the turntable, turns slowly,
  * and can be spun by dragging (spin.delta is added by the page's pointer handlers).
  */
-function Slot({ car, offset, enterFrom, spin }) {
+function Slot({ car, offset, enterFrom, spin, wait, onReady }) {
   const ref = useRef()
+  // start loading only if the player stays on this car for a moment, and the side cars after the centre one
+  const [load, setLoad] = useState(seen.has(car.id))
+  useEffect(() => {
+    if (load || wait) return
+    const t = setTimeout(() => setLoad(true), 180)
+    return () => clearTimeout(t)
+  }, [load, wait])
+  const ready = () => {
+    seen.add(car.id)
+    onReady(car.id)
+  }
   const first = useRef(true)
   const { spacing, side } = useRowLayout()
 
@@ -62,7 +76,7 @@ function Slot({ car, offset, enterFrom, spin }) {
   return (
     <group ref={ref}>
       <Suspense fallback={null}>
-        <CarModel url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={getCarColor(car.id)} number={getCarNumber(car.id)} numberAt={car.flip ? 0.12 : -0.12} />
+        {load && <CarModel onReady={ready} url={car.model} paint={car.paint} hide={car.hide} body={car.body} color={getCarColor(car.id)} number={getCarNumber(car.id)} numberAt={car.flip ? 0.12 : -0.12} />}
       </Suspense>
     </group>
   )
@@ -144,7 +158,8 @@ function Floor() {
         alphaMap={alpha}
         depthWrite={false}
         blur={[400, 120]}
-        resolution={1024}
+        resolution={512}
+        multisamples={0}
         mixBlur={1}
         mixStrength={22}
         mixContrast={1}
@@ -183,7 +198,7 @@ function FitCamera({ inset }) {
 }
 
 /** The whole 3D showroom: cars on the row, turntable, studio lights, mirror floor */
-export default function Showroom({ visible, dir, glow, spin, inset = 0 }) {
+export default function Showroom({ visible, dir, glow, spin, inset = 0, readyIds, onReady }) {
   return (
     <>
       <FitCamera inset={inset} />
@@ -194,7 +209,7 @@ export default function Showroom({ visible, dir, glow, spin, inset = 0 }) {
       <directionalLight position={[-6, 3, -4]} intensity={0.6} color="#dfe6ff" />
 
       {visible.map(({ car, offset }) => (
-        <Slot key={car.id} car={car} offset={offset} enterFrom={dir} spin={spin} />
+        <Slot key={car.id} car={car} offset={offset} enterFrom={dir} spin={spin} wait={offset !== 0 && !readyIds.has(visible[0].car.id)} onReady={onReady} />
       ))}
 
       <Pedestal color={glow} />
@@ -211,7 +226,7 @@ export default function Showroom({ visible, dir, glow, spin, inset = 0 }) {
           <Lightformer form="ring" intensity={0.6} color="#ffffff" position={[0, 3, -9]} scale={6} />
         </Environment>
       </Suspense>
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.75} scale={30} blur={2.4} far={3} />
+      <ContactShadows resolution={256} position={[0, 0.002, 0]} opacity={0.75} scale={30} blur={2.4} far={3} />
     </>
   )
 }

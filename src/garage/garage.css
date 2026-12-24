@@ -378,3 +378,11 @@
 
 /* "Open my garage" when this car is already yours */
 .gp-open { color: #fff; border-color: var(--glow); text-decoration: none; box-shadow: 0 0 22px -8px var(--glow); animation: none; }
+
+/* a car that still needs a higher total score */
+.gp-select.gp-locked { flex-direction: column; gap: 2px; color: #fff; border-color: var(--line); box-shadow: none; }
+.gp-locked small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+@media (max-width: 760px) {
+  .gp-select.gp-locked { padding: 8px 12px; font-size: 12px; }
+  .gp-locked small { font-size: 11px; }
+}

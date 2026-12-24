@@ -4,17 +4,20 @@ import { useProgress } from '@react-three/drei'
 import { CARS, CAR_CLASSES } from '../shared/cars'
 import { openLocation } from '../locations/locations'
 import { getSelectedCarId, setSelectedCarId } from '../shared/selectedCar'
+import { carPrice, isCarOpen } from '../shared/carLocks'
+import { totalScore } from '../shared/scores'
+import LockChain from '../locations/LockChain'
 import Showroom from './Showroom'
 import '../landing/landing.css'
 import './garage.css'
 
-function Loading() {
+function Loading({ ready }) {
   const { active, progress } = useProgress()
-  if (!active) return null
+  if (ready) return null
   return (
     <div className="car-loading gp-loading">
       <span className="spinner" />
-      Loading car… {Math.round(progress)}%
+      {active ? `Loading car… ${Math.round(progress)}%` : 'Getting the car ready…'}
     </div>
   )
 }
@@ -28,6 +31,7 @@ export default function GaragePage({ locationId }) {
   const [carId, setCarId] = useState(getSelectedCarId)
   const [selectedId, setSelected] = useState(getSelectedCarId)
   const [dir, setDir] = useState(1)
+  const [ready, setReady] = useState(() => new Set()) // cars the player can already see
   // drag on the stage to spin the centre car (shared with the 3D scene, no re-renders)
   const spin = useRef({ delta: 0, vel: 0, dragging: false, x: 0 }).current
   const drag = {
@@ -59,7 +63,9 @@ export default function GaragePage({ locationId }) {
   }
   const move = (step) => goTo(index + step, step)
   // picking a car takes you to it in your garage (colours, details)
+  const locked = !isCarOpen(car)
   const select = () => {
+    if (locked) return
     setSelectedCarId(car.id)
     setSelected(car.id)
     window.location.hash = garage
@@ -137,7 +143,7 @@ export default function GaragePage({ locationId }) {
         ))}
       </nav>
 
-      <div className="gp-stage" ref={stageRef} style={{ '--inset': `${inset}px` }} {...drag}>
+      <div className={`gp-stage${locked ? ' has-lock' : ''}`} ref={stageRef} style={{ '--inset': `${inset}px` }} {...drag}>
         {isSelected && <span className="gp-badge">★ Your car</span>}
         <span className="gp-drag" aria-hidden="true">⟲ Drag to spin</span>
         <Canvas
@@ -147,7 +153,7 @@ export default function GaragePage({ locationId }) {
           gl={{ alpha: true, antialias: true }}
           onCreated={(s) => import.meta.env.DEV && (window.__garage = s)}
         >
-          <Showroom visible={visible} dir={dir} glow={car.glow} spin={spin} inset={inset} />
+          <Showroom visible={visible} dir={dir} glow={car.glow} spin={spin} inset={inset} readyIds={ready} onReady={(id) => setReady((s) => (s.has(id) ? s : new Set(s).add(id)))} />
         </Canvas>
 
         {list.length > 1 && (
@@ -160,7 +166,8 @@ export default function GaragePage({ locationId }) {
             </button>
           </>
         )}
-        <Loading />
+        {locked && <LockChain />}
+        <Loading ready={ready.has(car.id)} />
       </div>
 
       <section className="gp-info" ref={infoRef}>
@@ -211,6 +218,11 @@ export default function GaragePage({ locationId }) {
           <a className={`btn ${place ? 'btn-primary' : 'btn-ghost'} gp-select gp-open`} href={garage}>
             {place ? 'Use this car →' : 'Open my garage →'}
           </a>
+        ) : locked ? (
+          <button className="btn btn-ghost gp-select gp-locked" disabled>
+            Score {carPrice(car).toLocaleString('en')} to open
+            <small>Your total: {totalScore().toLocaleString('en')}</small>
+          </button>
         ) : (
           <button className="btn btn-primary gp-select" onClick={select}>
             Select this car

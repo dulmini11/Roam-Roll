@@ -1,12 +1,13 @@
 import { CARS } from './cars'
+import { isCarOpen } from './carLocks'
 
-// The player's chosen car, remembered in this browser (falls back to the first car)
+// The player's chosen car, remembered in this browser (falls back to the first car if it's still locked)
 const KEY = 'roam-roll-car'
 
 export function getSelectedCarId() {
   try {
     const id = localStorage.getItem(KEY)
-    if (CARS.some((c) => c.id === id)) return id
+    if (CARS.some((c) => c.id === id && isCarOpen(c))) return id
   } catch {
     /* storage blocked: use the default */
   }

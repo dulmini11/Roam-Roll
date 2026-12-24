@@ -12,6 +12,9 @@ function readScores() {
 /** { score, stars, time, bestLap } or null */
 export const getBest = (locationId) => readScores()[locationId] ?? null
 
+/** The best score of every location added together; this opens cars */
+export const totalScore = () => Object.values(readScores()).reduce((sum, r) => sum + (r?.score || 0), 0)
+
 /** Keeps the result if it's the best score so far. Returns { best, isNew } */
 export function saveResult(locationId, { score, stars, time, bestLap }) {
   const all = readScores()

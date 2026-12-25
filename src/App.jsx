@@ -3,15 +3,17 @@ import Landing from './landing/Landing'
 import LocationSelect from './locations/LocationSelect'
 import GaragePage from './garage/GaragePage'
 import MyGarage from './garage/MyGarage'
+import Progress from './progress/Progress'
 
 // The 3D world is only downloaded when a location is opened
 const Game = lazy(() => import('./game/Game'))
 
-// Routes: #/ landing · #/garage pick a car · #/my-car your car in its garage · #/play location select · #/play/<location> game
+// Routes: #/ landing · #/garage pick a car · #/my-car your car in its garage · #/progress what you've achieved · #/play location select · #/play/<location> game
 // Playing goes: #/play → #/garage/<location> → #/my-car/<location> → #/my-car/<location>/rule → #/play/<location>/<rule number>
 function readRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '')
   if (hash === 'play') return { screen: 'locations' }
+  if (hash === 'progress') return { screen: 'progress' }
   const [screen, location, extra] = hash.split('/')
   if (screen === 'play') return { screen: 'game', location, extra }
   if (screen === 'garage' || screen === 'my-car') return { screen, location, extra }
@@ -38,6 +40,7 @@ export default function App() {
   }, [])
 
   if (route.screen === 'locations') return <LocationSelect />
+  if (route.screen === 'progress') return <Progress />
   if (route.screen === 'garage') return <GaragePage locationId={route.location} />
   if (route.screen === 'my-car') return <MyGarage locationId={route.location} choosing={route.extra === 'rule'} />
   if (route.screen === 'game') {

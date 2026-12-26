@@ -82,6 +82,7 @@ export function bump(a, b, path) {
   const nz = (sideways ? -fx : fz) * s
   const push = (sideways ? overWide : overLong) / 2
   const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
+  a.impact = Math.max(a.impact, closing) // for the crash sound and the camera
   for (const [c, k] of [[a, -1], [b, 1]]) {
     // never through a barrier
     const room = wallAt(path, c.spot.i, nx * k, nz * k) - c.spot.d - 1

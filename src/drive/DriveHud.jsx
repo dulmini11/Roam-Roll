@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SoundButton from './SoundButton'
 import SpeedMeter from './SpeedMeter'
 import { telemetry } from './telemetry'
 import TrackMap from './TrackMap'
@@ -18,12 +19,14 @@ export default function DriveHud() {
     <>
       <TrackMap />
       <SpeedMeter />
+      <SoundButton />
       <ul className={`drive-keys${hints ? '' : ' is-gone'}`}>
         <li><kbd>↑</kbd><kbd>↓</kbd> Go / brake</li>
         <li><kbd>←</kbd><kbd>→</kbd> Steer</li>
         <li><kbd>Space</kbd> Drift</li>
         <li><kbd>B</kbd> Look behind</li>
         <li><kbd>R</kbd> Back on the road</li>
+        <li><kbd>M</kbd> Sound</li>
       </ul>
     </>
   )

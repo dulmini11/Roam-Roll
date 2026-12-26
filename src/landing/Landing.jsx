@@ -215,7 +215,7 @@ export default function Landing() {
 
       <footer className="footer">
         <span className="brand">Roam &amp; Roll</span>
-        <span>A tiny open-world driving game · made with React &amp; three.js</span>
+        <span>A tiny open-world driving game · made with React &amp; three.js · <a href="#/about">About this game</a></span>
       </footer>
     </div>
   )

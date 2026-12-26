@@ -87,7 +87,7 @@ export default function Progress() {
           </li>
         ))}
       </ul>
-      <p className="prog-note">Your progress is saved in this browser only.</p>
+      <p className="prog-note">Your progress is saved in this browser only. <a href="#/about">About this game</a></p>
     </div>
   )
 }

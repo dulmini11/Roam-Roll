@@ -6,6 +6,7 @@ import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CARS } from './cars'
 import { warmUp } from './warmUp'
+import { cutWheels } from './wheels'
 
 /**
  * Copies a material and tones its colour (including texture colour) in the shader:
@@ -153,9 +154,10 @@ function visibleBox(root) {
 /**
  * Loads a car .glb and normalises it: length along X, sitting on y = 0,
  * centred, and scaled to `length` metres — so any model drops in the same way.
+ * `wheels` = the car's id gives it turning wheels (see wheels.js; `flip` if its nose points the other way).
  * With `onReady` it stays hidden until the graphics card has everything, then calls onReady().
  */
-export default function CarModel({ url, length = 4.6, paint, hide, body, color, number = null, numberAt = 0, onReady, ...props }) {
+export default function CarModel({ url, length = 4.6, paint, hide, body, color, number = null, numberAt = 0, wheels, flip, onReady, ...props }) {
   const { scene } = useGLTF(url)
 
   const model = useMemo(() => {
@@ -200,8 +202,9 @@ export default function CarModel({ url, length = 4.6, paint, hide, body, color, 
         }
       }
     })
+    if (wheels) cutWheels(wrap, wheels, length, flip, body)
     return wrap
-  }, [scene, length, paint, hide, body])
+  }, [scene, length, paint, hide, body, wheels, flip])
 
   // repaint live: just update the body materials' colour, no reload
   useLayoutEffect(() => {

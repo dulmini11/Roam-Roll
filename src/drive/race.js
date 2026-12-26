@@ -14,8 +14,9 @@ export const STAR_SCORES = [0, 7000, 8500] // points for 1, 2 and 3 stars; keepi
 
 /** Driving every lap at par without touching a wall is worth 10,000 points; faster is worth more */
 export function scoreRace({ laps, par }, time, hits) {
-  const score = Math.max(500, Math.round((10000 * par * laps) / time - Math.min(MAX_HIT_COST, hits * HIT_COST)))
-  return { score, stars: STAR_SCORES.filter((s) => score >= s).length }
+  const speedPoints = Math.round((10000 * par * laps) / time)
+  const score = Math.max(500, speedPoints - Math.min(MAX_HIT_COST, hits * HIT_COST))
+  return { score, speedPoints, hitPoints: speedPoints - score, stars: STAR_SCORES.filter((s) => score >= s).length }
 }
 
 /** Puts the player on the start line and sets up a new race by the track's chosen mode. `brief`: wait while the player chooses */
@@ -52,15 +53,32 @@ export function makeRace(track, car, spec, mode = 0, brief = false) {
     place: 1,
     policeAway: null, // metres to the police car
     hits: 0,
+    topSpeed: 0, // km/h on the meter
     result: null,
   }
 }
 
-function finish(race, car, failed) {
+function finish(race, car, failed, path) {
   race.phase = 'finished'
   race.wrongWay = false
-  const { time, bestLap } = race
-  race.result = { failed, time, bestLap, hits: car.hits, ...(failed ? { score: 0, stars: 0 } : scoreRace(race, time, car.hits)) }
+  const { time, bestLap, lap, gate, place, topSpeed } = race
+  // the nearest other car: how many metres between it and the player
+  const ahead = race.rivals.map((r) => r.driven)
+  const nearest = race.rivals.length ? ahead.indexOf(Math.max(...ahead)) : null
+  race.result = {
+    failed,
+    time,
+    bestLap,
+    lap,
+    gate,
+    place,
+    topSpeed,
+    nearest,
+    gap: nearest == null ? null : Math.abs(race.driven - ahead[nearest]),
+    done: Math.min(1, Math.max(0, race.driven / (race.laps * path.length))),
+    hits: car.hits,
+    ...(failed ? { score: 0, stars: 0 } : scoreRace(race, time, car.hits)),
+  }
 }
 
 /** Call once after every physics step */
@@ -100,28 +118,28 @@ export function stepRace(race, car, track, dt) {
     race.bestLap = Math.min(race.bestLap ?? Infinity, race.lapTime)
     race.lapTime = 0
     if (race.lap < race.laps) race.lap++
-    else return finish(race, car, null)
+    else return finish(race, car, null, path)
   }
 
   // the location's own rule
   if (rule.type === 'rivals') {
     race.place = 1 + race.rivals.filter((r) => r.driven > race.driven).length
-    if (race.rivals.some((r) => r.driven >= race.laps * length)) finish(race, car, 'beaten')
+    if (race.rivals.some((r) => r.driven >= race.laps * length)) finish(race, car, 'beaten', path)
   } else if (rule.type === 'police') {
     const cop = race.rivals[0].car
     const gap = race.driven - race.rivals[0].driven
     race.policeAway = Math.max(0, gap)
     // close enough, or level with you on the other side of the road
-    if (gap < 2 || (gap < 20 && Math.hypot(cop.x - car.x, cop.z - car.z) < CAUGHT)) finish(race, car, 'caught')
+    if (gap < 2 || (gap < 20 && Math.hypot(cop.x - car.x, cop.z - car.z) < CAUGHT)) finish(race, car, 'caught', path)
   } else if (rule.type === 'damage') {
-    if (car.hits >= rule.hits) finish(race, car, 'wrecked')
+    if (car.hits >= rule.hits) finish(race, car, 'wrecked', path)
   } else {
     if (rule.type === 'checkpoints' && race.driven >= gateAt(race, path)) {
       race.gate++
       race.timeLeft += rule.more
     }
     race.timeLeft -= dt
-    if (race.timeLeft <= 0) finish(race, car, 'late')
+    if (race.timeLeft <= 0) finish(race, car, 'late', path)
   }
 }
 

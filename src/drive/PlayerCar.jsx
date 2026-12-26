@@ -10,6 +10,7 @@ import { useDriveKeys } from './controls'
 import { locate, wallAt } from './path'
 import Opponents, { pickRivals } from './Opponents'
 import { makeCar, placeOnRoad, stepCar } from './physics'
+import { takePortrait } from './portrait'
 import { makeRace, stepRace } from './race'
 import { telemetry } from './telemetry'
 
@@ -114,7 +115,7 @@ export default function PlayerCar({ track, mode, active }) {
     return () => Object.assign(telemetry, { kmh: 0, ratio: 0, drifting: false, reverse: false, race: null, map: null, gas: false })
   }, [])
 
-  useFrame((_, delta) => {
+  useFrame((three, delta) => {
     const dt = Math.min(delta, 0.1)
     const k = keys.current
     if (telemetry.restart || telemetry.choose || telemetry.go != null) {
@@ -150,6 +151,7 @@ export default function PlayerCar({ track, mode, active }) {
     telemetry.ratio = ratio
     telemetry.gas = !!k.gas
     telemetry.kmh = ratio * car.specs.top // the meter shows the car's real-world speed
+    if (racing) race.current.topSpeed = Math.max(race.current.topSpeed, telemetry.kmh)
     telemetry.drifting = Math.abs(state.slip) > 2.6
     telemetry.reverse = state.speed < -0.3
 
@@ -173,6 +175,15 @@ export default function PlayerCar({ track, mode, active }) {
       g.position.set(r.x * S, r.spot.y * S + lift, r.z * S)
       g.rotation.set(-Math.atan(path.slope[r.spot.i]), r.h, 0, 'YXZ')
     })
+
+    // pictures for the results, once the car is on the other side of the line
+    const { result } = race.current
+    if (result && !result.photo) {
+      const effects = three.internal.priority > 0
+      result.photo = takePortrait(three, lean.current, body.current, S, effects)
+      const g = result.nearest != null && rivalGroups[race.current.mode].current[result.nearest]
+      if (g) result.rival = { name: rivals[race.current.mode][result.nearest].name ?? 'Police', photo: takePortrait(three, g.children[1], g, S, effects) }
+    }
 
     // chase camera: swings round a little late, and pulls back and widens with speed
     const turn = Math.atan2(Math.sin(state.h - cam.h), Math.cos(state.h - cam.h))

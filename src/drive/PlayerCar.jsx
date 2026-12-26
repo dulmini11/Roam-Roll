@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import CarModel from '../shared/CarModel'
 import { CARS } from '../shared/cars'
 import { driveSpecs } from '../shared/driving'
+import { rollWheels } from '../shared/wheels'
 import { getCarColor, getCarNumber, getSelectedCarId } from '../shared/selectedCar'
 import { useDriveKeys } from './controls'
 import { locate, wallAt } from './path'
@@ -12,6 +13,7 @@ import Opponents, { pickRivals } from './Opponents'
 import { makeCar, placeOnRoad, stepCar } from './physics'
 import { takePortrait } from './portrait'
 import { makeRace, stepRace } from './race'
+import { startSound } from './sound'
 import { telemetry } from './telemetry'
 
 const STEP = 1 / 120
@@ -62,6 +64,19 @@ function useReflections(group, strength) {
   }, [gl]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// the nearest other car, for the sound: how far, and on which side of the camera
+function nearest(race, car, heading, pace) {
+  let best = null
+  for (const r of race.rivals) {
+    const dx = r.car.x - car.x
+    const dz = r.car.z - car.z
+    const away = Math.hypot(dx, dz)
+    if (!best || away < best.away)
+      best = { away, side: (dz * Math.sin(heading) - dx * Math.cos(heading)) / Math.max(away, 1), ratio: Math.min(1, Math.abs(r.car.speed) / (r.spec.maxSpeed * pace)), police: !!r.hunt }
+  }
+  return best
+}
+
 // headlights: one wide, soft light that falls on the road, walls and kerbs ahead
 function Headlights({ scale }) {
   const light = useRef()
@@ -102,6 +117,15 @@ export default function PlayerCar({ track, mode, active }) {
   const cam = useRef({ h: state.h, dist: 7, slope: 0, shake: 0, left: 0, orbit: 0, spot: {} }).current
   const shadow = useBlobShadow()
   useReflections(all, shine)
+  const sound = useRef(null)
+  useEffect(() => {
+    if (!active) return
+    sound.current = startSound(car.class)
+    return () => {
+      sound.current?.stop()
+      sound.current = null
+    }
+  }, [active, car])
 
   useLayoutEffect(() => {
     body.current.traverse((o) => o.isMesh && (o.castShadow = false))
@@ -166,6 +190,7 @@ export default function PlayerCar({ track, mode, active }) {
     // the body leans out of corners, squats under power and dips under braking
     lean.current.rotation.z = damp(lean.current.rotation.z, THREE.MathUtils.clamp(state.yaw * state.speed * 0.0028, -0.05, 0.05), 8, dt)
     lean.current.rotation.x = damp(lean.current.rotation.x, THREE.MathUtils.clamp(-state.push * 0.0016, -0.022, 0.03), 7, dt)
+    rollWheels(lean.current, state.speed, state.steer, dt)
 
     // (all of them while loading, so the graphics card has them ready)
     rivalGroups.forEach(({ current }, m) => current.forEach((g) => g && (g.visible = !active || m === race.current.mode)))
@@ -174,7 +199,9 @@ export default function PlayerCar({ track, mode, active }) {
       if (!g) return
       g.position.set(r.x * S, r.spot.y * S + lift, r.z * S)
       g.rotation.set(-Math.atan(path.slope[r.spot.i]), r.h, 0, 'YXZ')
+      rollWheels(g, r.speed, r.steer, dt)
     })
+    sound.current?.update({ ratio, gas: !!k.gas, reverse: telemetry.reverse, slip: state.slip, speed: state.speed, impact, phase: race.current.phase, clock: race.current.clock, near: nearest(race.current, state, cam.h, pace) }, dt)
 
     // pictures for the results, once the car is on the other side of the line
     const { result } = race.current
@@ -234,6 +261,8 @@ export default function PlayerCar({ track, mode, active }) {
               color={getCarColor(car.id)}
               number={getCarNumber(car.id)}
               numberAt={car.flip ? 0.12 : -0.12}
+              wheels={car.id}
+              flip={car.flip}
             />
           </group>
         </group>

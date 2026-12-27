@@ -1,6 +1,6 @@
 /*
  * "My Garage": full-screen warehouse view with a HUD-style overlay; one screen, never scrolls.
- * Wide screens: name + specs strip on top, HUD arcs round the car, performance on the left,
+ * Wide screens: name + specs strip on top, performance on the left,
  * paint card + 360° button at the bottom. Phones: the same pieces stacked compactly.
  */
 .mg {
@@ -92,23 +92,6 @@
 .mg-strip dd { margin: 4px 0 0; font: 600 clamp(18px, min(1.8vw, 3vh), 26px) var(--font-display); white-space: nowrap; }
 .mg-strip dd small { font-size: 0.48em; margin-left: 3px; color: var(--muted); font-weight: 600; }
 .mg-blurb { margin-top: 10px; font-size: 13px; color: rgba(244, 238, 248, 0.6); }
-
-/* ---------- HUD arcs round the car ---------- */
-.mg-hud {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 54%;
-  width: min(78vh, 60vw);
-  height: min(78vh, 60vw);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  overflow: visible;
-}
-.mg-hud path { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.2; }
-.mg-hud path.hi { stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; }
-.mg-hud path.tick { stroke: rgba(255, 255, 255, 0.35); }
-.mg-hud circle { fill: rgba(255, 255, 255, 0.45); }
 
 /* ---------- performance read-out (left side on wide screens) ---------- */
 .mg-perf {
@@ -309,7 +292,6 @@
 
 /* ---------- tablets / phones: stack everything compactly ---------- */
 @media (max-width: 1000px) {
-  .mg-hud { display: none; }
   .mg-hero { top: 62px; width: calc(100% - 24px); }
   .mg-blurb { display: none; }
   .mg-dock {
@@ -350,7 +332,7 @@
 
 /* ---------- phones held sideways: very short, keep only the essentials ---------- */
 @media (max-height: 520px) and (orientation: landscape) {
-  .mg-hud, .mg-blurb, .mg-perf { display: none; }
+  .mg-blurb, .mg-perf { display: none; }
   .mg-hero { top: 10px; width: min(460px, calc(100% - 300px)); }
   .mg-hero h1 { font-size: 22px; }
   .mg-strip { margin-top: 6px; padding: 5px 0; }

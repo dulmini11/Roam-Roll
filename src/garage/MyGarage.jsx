@@ -38,33 +38,6 @@ function Loading() {
   )
 }
 
-// thin HUD arcs with dots and ticks that frame the car (decoration only)
-function HudArcs() {
-  const pt = (a, r) => [500 + r * Math.cos((a * Math.PI) / 180), 500 + r * Math.sin((a * Math.PI) / 180)]
-  const arc = (from, to, r) => {
-    const [x1, y1] = pt(from, r)
-    const [x2, y2] = pt(to, r)
-    return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`
-  }
-  const dots = []
-  for (let a = 124; a <= 236; a += 8) dots.push(pt(a, 492))
-  for (let a = -56; a <= 56; a += 8) dots.push(pt(a, 492))
-  return (
-    <svg className="mg-hud" viewBox="0 0 1000 1000" aria-hidden="true">
-      {/* left and right arcs: an outer hairline, an inner brighter one */}
-      <path d={arc(118, 242, 470)} />
-      <path d={arc(-62, 62, 470)} />
-      <path className="hi" d={arc(150, 210, 440)} />
-      <path className="hi" d={arc(-30, 30, 440)} />
-      {dots.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="2.4" />
-      ))}
-      {/* short horizontal markers at the arcs' middles */}
-      <path className="tick" d="M0 500 H30 M970 500 H1000" />
-    </svg>
-  )
-}
-
 /** "My Garage": the car you picked, parked in a warehouse — look around it and change its colour */
 export default function MyGarage({ locationId, choosing }) {
   const place = openLocation(locationId) // set when the player is on the way to a location
@@ -127,7 +100,6 @@ export default function MyGarage({ locationId, choosing }) {
         <Loading />
       </div>
 
-      {!rules && <HudArcs />}
 
       <header className="mg-top">
         <a className="mg-back" href={rules ? `#/my-car/${place.id}` : place ? `#/garage/${place.id}` : '#/garage'}>

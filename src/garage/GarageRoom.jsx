@@ -1,13 +1,14 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing'
 import * as THREE from 'three'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import CarModel from '../shared/CarModel'
 import StaticShadows from '../shared/StaticShadows'
 
 /*
- * "My Garage": one car parked in a workshop — polished concrete floor, panelled walls,
+ * "My Garage": one car parked in a workshop — dark glass floor, panelled walls,
  * rows of strip lights in the ceiling (they show up as reflections in the paint).
  */
 
@@ -15,29 +16,6 @@ const ROOM = { w: 22, d: 16, h: 5.2 }
 const TUBES_X = [-4.8, -1.6, 1.6, 4.8]
 
 // canvas textures so the room needs no image files
-function concreteTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = '#7d7e82'
-  ctx.fillRect(0, 0, 512, 512)
-  for (let i = 0; i < 9000; i++) {
-    const v = 100 + Math.random() * 60
-    ctx.fillStyle = `rgba(${v},${v},${v + 4},${Math.random() * 0.18})`
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 3, 2 + Math.random() * 3)
-  }
-  // saw-cut joints between the slabs
-  ctx.fillStyle = 'rgba(40,40,44,0.55)'
-  ctx.fillRect(0, 0, 512, 3)
-  ctx.fillRect(0, 0, 3, 512)
-  const t = new THREE.CanvasTexture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(ROOM.w / 4, ROOM.d / 4)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
-  return t
-}
-
 function panelTexture() {
   const c = document.createElement('canvas')
   c.width = 256
@@ -61,8 +39,41 @@ function panelTexture() {
   return t
 }
 
+// the mirror picture with its brightest parts held back, so the ceiling lights don't glare in the floor
+const SAMPLE = 'vec4 base = texture2DProj( tDiffuse, vUv );'
+const SOFT_MIRROR = {
+  ...Reflector.ReflectorShader,
+  fragmentShader: Reflector.ReflectorShader.fragmentShader.replace(SAMPLE, `${SAMPLE}\n base.rgb = min(base.rgb, vec3(0.75));`),
+}
+
+// a mirror under a sheet of dark glass: the glass takes the car's shadow, the mirror shows the car
+function GlassFloor() {
+  const { w, d } = ROOM
+  const mirror = useMemo(() => {
+    const m = new Reflector(new THREE.PlaneGeometry(w, d), { textureWidth: 1024, textureHeight: 768, multisample: 2, clipBias: 0.002, shader: SOFT_MIRROR })
+    m.rotation.x = -Math.PI / 2
+    m.position.y = -0.006
+    return m
+  }, [w, d])
+  useEffect(
+    () => () => {
+      mirror.geometry.dispose()
+      mirror.dispose()
+    },
+    [mirror]
+  )
+  return (
+    <>
+      <primitive object={mirror} />
+      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[w, d]} />
+        <meshStandardMaterial color="#1a1d24" roughness={0.9} envMapIntensity={0} transparent opacity={0.6} />
+      </mesh>
+    </>
+  )
+}
+
 function Room() {
-  const concrete = useMemo(concreteTexture, [])
   const panels = useMemo(() => {
     const back = panelTexture()
     back.repeat.set(ROOM.w / 2.4, 1)
@@ -73,24 +84,7 @@ function Room() {
   const { w, d, h } = ROOM
   return (
     <group>
-      {/* polished concrete with soft, blurry reflections */}
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[w, d]} />
-        <MeshReflectorMaterial
-          map={concrete}
-          blur={[300, 90]}
-          resolution={512}
-          mixBlur={1}
-          mixStrength={6}
-          roughness={0.8}
-          depthScale={0.8}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.2}
-          color="#4c4d52"
-          metalness={0.25}
-          mirror={0.55}
-        />
-      </mesh>
+      <GlassFloor />
       {/* walls and ceiling */}
       <mesh position={[0, h / 2, -d / 2]} receiveShadow>
         <planeGeometry args={[w, h]} />
@@ -211,42 +205,55 @@ function WheelRack() {
   )
 }
 
-// glowing neon "ROAM & ROLL" sign on the back wall, above the wheel rack
+// glowing neon "Roam & Roll" sign on the back wall, above the wheel rack: handwriting bent from
+// one tube, with a stroke under it
+const SIGN_FONT = '150px "Kaushan Script"'
 function NeonSign() {
   const { d } = ROOM
   const tex = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = 1024
-    c.height = 256
+    c.height = 320
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 8
     const draw = () => {
       const ctx = c.getContext('2d')
-      ctx.clearRect(0, 0, 1024, 256)
+      ctx.clearRect(0, 0, 1024, 320)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = '700 120px Unbounded, "Arial Black", sans-serif'
-      // coloured glow, then the hot white core of the tubes
-      ctx.shadowColor = '#ff2e4d'
-      ctx.shadowBlur = 36
-      ctx.lineWidth = 10
-      ctx.strokeStyle = '#ff2e4d'
-      ctx.strokeText('ROAM & ROLL', 512, 132)
-      ctx.shadowBlur = 14
-      ctx.lineWidth = 4
-      ctx.strokeStyle = '#ffd2da'
-      ctx.strokeText('ROAM & ROLL', 512, 132)
+      ctx.lineCap = ctx.lineJoin = 'round'
+      ctx.font = `${SIGN_FONT}, cursive`
+      const swash = new Path2D('M250 262 C 400 232, 620 232, 790 246 C 720 246, 640 252, 590 264')
+      const pass = (color, blur, width) => {
+        ctx.shadowColor = '#ff2e4d'
+        ctx.shadowBlur = blur
+        ctx.strokeStyle = ctx.fillStyle = color
+        ctx.lineWidth = width
+        ctx.strokeText('Roam & Roll', 512, 138)
+        ctx.lineWidth = width + 5
+        ctx.stroke(swash)
+      }
+      // wide glow, red glass, then the hot core
+      pass('#ff2e4d', 46, 9)
+      pass('#ff2e4d', 18, 7)
+      ctx.shadowBlur = 8
+      ctx.fillStyle = '#ffe3e7'
+      ctx.fillText('Roam & Roll', 512, 138)
+      ctx.strokeStyle = '#ffe3e7'
+      ctx.lineWidth = 5
+      ctx.stroke(swash)
       t.needsUpdate = true
     }
     draw()
-    // redraw once the page font has loaded so the sign uses it
-    document.fonts?.ready.then(draw)
+    // redraw once the sign's font has loaded
+    document.fonts?.load(SIGN_FONT).then(draw, () => {})
     return t
   }, [])
   return (
-    <mesh position={[-5.2, 2.72, -d / 2 + 0.04]}>
-      <planeGeometry args={[3.8, 0.95]} />
-      <meshBasicMaterial map={tex} color={[2.2, 2.2, 2.2]} transparent depthWrite={false} toneMapped={false} fog={false} />
+    <mesh position={[-5.2, 2.66, -d / 2 + 0.04]}>
+      <planeGeometry args={[3.9, 1.21875]} />
+      <meshBasicMaterial map={tex} color={[1.7, 1.7, 1.7]} transparent depthWrite={false} toneMapped={false} fog={false} />
     </mesh>
   )
 }

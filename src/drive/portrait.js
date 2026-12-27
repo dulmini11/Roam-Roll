@@ -29,8 +29,8 @@ function brighten(px) {
  * because any other way needs new shaders and would freeze the game for a moment.
  */
 export function takePortrait({ gl, scene, size }, car, group, S, effects) {
-  const w = Math.min(560, size.width)
-  const h = Math.min(Math.round(w * 0.5), size.height)
+  const w = Math.floor(Math.min(560, size.width)) // whole pixels: a zoomed page has a width like 542.4
+  const h = Math.floor(Math.min(w * 0.5, size.height))
   const at = group.getWorldPosition(new THREE.Vector3())
   const y = group.rotation.y
   const spot = (ahead, side, up) => new THREE.Vector3(at.x + (Math.sin(y) * ahead + Math.cos(y) * side) * S, at.y + up * S, at.z + (Math.cos(y) * ahead - Math.sin(y) * side) * S)

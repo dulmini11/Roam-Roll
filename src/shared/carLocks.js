@@ -9,7 +9,7 @@ const STEP = 4000
 /** Total score that opens this car (0 = free) */
 export const carPrice = (car) => Math.max(0, CARS.indexOf(car) - FREE + 1) * STEP
 
-// dev only: ?demo opens everything
-const unlocked = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
+// dev only: ?demo and ?open open everything
+const unlocked = import.meta.env.DEV && /[?&](demo|open)\b/.test(window.location.search)
 
 export const isCarOpen = (car) => unlocked || totalScore() >= carPrice(car)

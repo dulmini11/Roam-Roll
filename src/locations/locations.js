@@ -111,8 +111,8 @@ export const LOCATIONS = [
 ]
 
 const passed = (id) => !!getBest(id)
-// dev only: ?demo films any location
-const unlocked = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
+// dev only: ?demo films any location, ?open lets you drive any location
+const unlocked = import.meta.env.DEV && /[?&](demo|open)\b/.test(window.location.search)
 
 /** Can the player drive here? Built, and every location it needs is passed (one already passed stays open) */
 export const isOpen = (l) => l.available && (unlocked || passed(l.id) || (l.needs ?? []).every(passed))

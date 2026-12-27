@@ -59,11 +59,12 @@ export default function RaceHud({ location, picked }) {
         bar.current.style.transform = `scaleX(${Math.min(1, Math.max(0, fill))})`
         own.current.closest('.hud').classList.toggle('is-danger', danger && race.phase !== 'countdown')
       }
-      if (flash.current) flash.current.style.opacity = race.phase === 'racing' && race.policeAway != null ? Math.min(1, Math.max(0, (32 - race.policeAway) / 24)) : 0
+      if (flash.current) flash.current.style.opacity = (race.phase === 'racing' || race.phase === 'busted') && race.policeAway != null ? Math.min(1, Math.max(0, (32 - race.policeAway) / 24)) : 0
       if (race.gate > gate && race.phase === 'racing') bonusUntil = now + 1000
       gate = race.gate
       setBig(
         race.phase === 'countdown' ? String(Math.max(1, Math.ceil(race.clock)))
+        : race.phase === 'busted' ? FAILED.caught[0]
         : race.phase === 'finished' ? (race.result.failed ? FAILED[race.result.failed][0] : 'Finish!')
         : race.phase === 'racing' && race.time < 0.9 ? 'Go!'
         : race.phase === 'racing' && now < bonusUntil ? `+${race.rule.more} s`

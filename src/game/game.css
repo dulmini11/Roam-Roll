@@ -103,18 +103,67 @@
   text-transform: uppercase;
 }
 .game-loading b { font-family: var(--font-display); font-size: clamp(26px, 5vw, 40px); }
+/* a dark glass tube with a hot light running through it, brightest at the front */
 .game-loading-bar {
-  width: min(320px, 70vw);
-  height: 6px;
+  position: relative;
+  width: min(440px, 80vw);
+  height: 20px;
+  margin: 10px 0 6px;
+  padding: 4px;
+  box-sizing: border-box;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
+  background: linear-gradient(#05060c, #161a28);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 1px 0 1px rgba(255, 255, 255, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.5);
 }
 .game-loading-bar i {
+  position: relative;
   display: block;
+  min-width: 12px;
   height: 100%;
-  background: var(--red);
   border-radius: inherit;
-  transition: width 0.25s;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(115deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 6px),
+    linear-gradient(90deg, #4a0d08, #c22a0c 45%, #ff5a14 80%, #ff9a2e);
+  box-shadow: 0 0 14px rgba(255, 84, 20, 0.6), 0 0 34px rgba(255, 70, 10, 0.32);
+  transition: width 0.35s ease-out;
+}
+/* the white-hot core, thickest at the front */
+.game-loading-bar i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 26px 7px at calc(100% - 14px) 50%, #fffbe6, rgba(255, 214, 110, 0.85) 45%, transparent),
+    radial-gradient(ellipse 130px 5px at calc(100% - 14px) 50%, rgba(255, 206, 96, 0.9), transparent);
+}
+/* a gleam that keeps moving, so the bar never looks stuck */
+.game-loading-bar i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 30%, rgba(255, 224, 150, 0.5) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: loading-gleam 1.7s ease-in-out infinite;
+}
+/* light on the glass */
+.game-loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 2px 9px auto;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(rgba(255, 255, 255, 0.22), transparent);
+  pointer-events: none;
+}
+@keyframes loading-gleam {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-loading-bar i::after { animation: none; }
 }
 .game-loading span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }

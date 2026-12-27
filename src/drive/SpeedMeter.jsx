@@ -12,24 +12,11 @@ const SWEEP = (250 * Math.PI) / 180
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
 const angle = (rpm) => FROM + (rpm / TOP_RPM) * SWEEP
 
-// share of the car's top speed at which each gear runs out
-const GEARS = [0.15, 0.27, 0.41, 0.56, 0.72, 0.88, 1.02]
-
-/** Gear and engine speed for how fast the car is going: revs climb, then drop at every gear change */
-export function engine(ratio, reverse) {
-  if (reverse) return { gear: 'R', rpm: 1 + Math.min(1, ratio / 0.15) * 3 }
-  if (ratio < 0.004) return { gear: 'N', rpm: 0.9 }
-  const g = GEARS.findIndex((end) => ratio < end)
-  const start = g ? GEARS[g - 1] : 0
-  const low = g ? 4.3 : 1.2
-  return { gear: String(g + 1), rpm: low + ((ratio - start) / (GEARS[g] - start)) * (7.3 - low) }
-}
-
 /** Rev counter with a needle, a red zone, the gear and the speed */
 export default function SpeedMeter() {
   const needle = useRef(0)
   const canvas = useGauge(SIZE, (ctx, dt) => {
-    const { gear, rpm } = engine(telemetry.ratio, telemetry.reverse)
+    const { gear, rpm } = telemetry
     // blipping the throttle before the start makes the needle jump too
     const target = telemetry.race?.phase === 'countdown' && telemetry.gas ? 6.2 + Math.sin(performance.now() / 45) * 0.35 : rpm
     needle.current += (target - needle.current) * (1 - Math.exp(-14 * dt))

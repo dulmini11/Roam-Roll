@@ -11,9 +11,10 @@ import { useDriveKeys } from './controls'
 import { locate, wallAt } from './path'
 import Opponents, { pickRivals } from './Opponents'
 import { makeCar, placeOnRoad, stepCar } from './physics'
+import { makeGearbox } from './gearbox'
 import { takePortrait } from './portrait'
 import { makeRace, stepRace } from './race'
-import { startSound } from './sound'
+import { prepareSound, startSound } from './sound'
 import { telemetry } from './telemetry'
 
 const STEP = 1 / 120
@@ -118,6 +119,8 @@ export default function PlayerCar({ track, mode, active }) {
   const shadow = useBlobShadow()
   useReflections(all, shine)
   const sound = useRef(null)
+  const gearbox = useMemo(makeGearbox, [car])
+  useEffect(() => prepareSound(car.class), [car])
   useEffect(() => {
     if (!active) return
     sound.current = startSound(car.class)
@@ -149,7 +152,8 @@ export default function PlayerCar({ track, mode, active }) {
       cam.h = state.h
     }
     const racing = active && race.current.phase === 'racing'
-    const finished = race.current.phase === 'finished'
+    const busted = !!race.current.stop
+    const finished = busted || race.current.phase === 'finished'
     if (k.reset) {
       k.reset = false
       if (racing) {
@@ -159,7 +163,7 @@ export default function PlayerCar({ track, mode, active }) {
     }
     const input = {
       gas: racing && k.gas ? 1 : 0,
-      brake: racing && k.brake ? 1 : finished && state.speed > 0.5 ? 0.7 : 0, // rolls to a stop after the finish
+      brake: racing && k.brake ? 1 : finished && state.speed > 0.5 ? (busted ? 1 : 0.7) : 0, // rolls to a stop after the finish
       steer: racing || finished ? (k.left ? 1 : 0) - (k.right ? 1 : 0) : 0,
       drift: !!(racing && k.drift),
     }
@@ -201,7 +205,8 @@ export default function PlayerCar({ track, mode, active }) {
       g.rotation.set(-Math.atan(path.slope[r.spot.i]), r.h, 0, 'YXZ')
       rollWheels(g, r.speed, r.steer, dt)
     })
-    sound.current?.update({ ratio, gas: !!k.gas, reverse: telemetry.reverse, slip: state.slip, speed: state.speed, impact, phase: race.current.phase, clock: race.current.clock, near: nearest(race.current, state, cam.h, pace) }, dt)
+    Object.assign(telemetry, gearbox(ratio, telemetry.reverse))
+    sound.current?.update({ ratio, turning: telemetry, gas: !!k.gas, brake: !!k.brake, slip: state.slip, speed: state.speed, impact, phase: race.current.phase, clock: race.current.clock, near: nearest(race.current, state, cam.h, pace) }, dt)
 
     // pictures for the results, once the car is on the other side of the line
     const { result } = race.current
@@ -215,7 +220,7 @@ export default function PlayerCar({ track, mode, active }) {
     // chase camera: swings round a little late, and pulls back and widens with speed
     const turn = Math.atan2(Math.sin(state.h - cam.h), Math.cos(state.h - cam.h))
     cam.h += turn * (1 - Math.exp(-5.5 * dt))
-    cam.dist = damp(cam.dist, 6.6 + ratio * 1.3, 3, dt)
+    cam.dist = damp(cam.dist, busted ? 8.4 : 6.6 + ratio * 1.3, 3, dt) // room for the police car too
     cam.shake = damp(Math.max(cam.shake, Math.min(0.22, impact * 0.02)), 0, 7, dt)
     // from the front while the goal card shows (so you see who's behind you) and when looking back with B
     cam.orbit = race.current.phase === 'brief' ? Math.PI - 0.45 : damp(cam.orbit > 1.6 && !k.back ? 1.6 : cam.orbit, 0, 7, dt)

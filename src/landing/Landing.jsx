@@ -8,21 +8,24 @@ import LockChain from '../locations/LockChain'
 import './landing.css'
 
 // download progress while a newly picked car loads
-function CarLoading() {
+function CarLoading({ ready }) {
   const { active, progress } = useProgress()
-  if (!active) return null
+  if (ready) return null
   return (
     <div className="car-loading">
       <span className="spinner" />
-      Loading car… {Math.round(progress)}%
+      {active ? `Loading car… ${Math.round(progress)}%` : 'Getting the car ready…'}
     </div>
   )
 }
 
+// the best-looking cars; the Garage page has them all
+const SHOWCASE = ['turbo-legend', 'gt-striker', 'open-top', 'street'].map((id) => CARS.find((c) => c.id === id))
+
 export default function Landing() {
   const [carIndex, setCarIndex] = useState(0)
-  const SHOWCASE = CARS.slice(0, 4) // the landing page shows a few; the Garage page has them all
-  const car = SHOWCASE[carIndex] ?? SHOWCASE[0]
+  const [ready, setReady] = useState(null) // id of the car that's on the stage
+  const car = SHOWCASE[carIndex]
 
   return (
     <div className="landing">
@@ -126,7 +129,6 @@ export default function Landing() {
           </div>
           <p className="car-blurb">
             {car.blurb}
-            {car.heavy && <span className="heavy-note"> Big detailed model — may take a moment to load.</span>}
           </p>
           <dl className="stats">
             {Object.entries(car.stats).map(([k, v]) => (
@@ -145,8 +147,8 @@ export default function Landing() {
           <p className="more-cars">{CARS.length} cars in the Garage</p>
         </div>
         <div className="garage-view" style={{ '--glow': car.glow }}>
-          <CarStage car={car} camera={[6, 2.2, 6.5]} fov={32} />
-          <CarLoading />
+          <CarStage car={car} camera={[6, 2.2, 6.5]} fov={32} ready={ready === car.id} onReady={setReady} />
+          <CarLoading ready={ready === car.id} />
           <div className="garage-nav">
             <button aria-label="Previous car" onClick={() => setCarIndex((carIndex - 1 + SHOWCASE.length) % SHOWCASE.length)}>
               ‹

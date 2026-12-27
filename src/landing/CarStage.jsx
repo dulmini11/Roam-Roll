@@ -3,14 +3,24 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import CarModel from '../shared/CarModel'
 
-// Only render while the stage is on screen (saves the GPU while scrolling)
-function useInView(ref) {
-  const [inView, setInView] = useState(true)
+// The car stands still (only the camera turns), so its shadow is drawn once per car
+function OneShadow({ of }) {
+  const gl = useThree((s) => s.gl)
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: '100px' })
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = true
+  }, [gl, of])
+  return null
+}
+
+// Only render while the stage is on screen (saves the GPU while scrolling)
+function useInView(ref, margin) {
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: margin })
     if (ref.current) io.observe(ref.current)
     return () => io.disconnect()
-  }, [ref])
+  }, [ref, margin])
   return inView
 }
 
@@ -43,16 +53,21 @@ function NeonFloor({ color }) {
 /**
  * Transparent 3D stage with a single car, studio lighting in the theme colours; drag to orbit.
  */
-export default function CarStage({ car, camera = [6.5, 2.4, 7.5], fov = 30, lookY = 0.5 }) {
+export default function CarStage({ car, camera = [6.5, 2.4, 7.5], fov = 30, lookY = 0.5, ready, onReady }) {
   const wrap = useRef()
-  const inView = useInView(wrap)
+  const inView = useInView(wrap, '100px')
+  const near = useInView(wrap, '700px')
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    if (near) setStarted(true) // the first car downloads just before you scroll to it
+  }, [near])
 
   return (
     <div ref={wrap} className="car-stage">
-      <Canvas
+      {started && <Canvas
         shadows
         dpr={[1, 1.5]}
-        frameloop={inView ? 'always' : 'never'}
+        frameloop={inView ? 'always' : 'demand'}
         camera={{ position: camera, fov }}
         gl={{ alpha: true, antialias: true }}
       >
@@ -65,7 +80,7 @@ export default function CarStage({ car, camera = [6.5, 2.4, 7.5], fov = 30, look
         <Suspense fallback={null}>
           {/* own Suspense: the studio lights stay on while the next car downloads */}
           <Suspense fallback={null}>
-            <CarModel key={car.id} url={car.model} paint={car.paint} hide={car.hide} />
+            <CarModel key={car.id} url={car.model} paint={car.paint} hide={car.hide} rotation-y={car.flip ? Math.PI : 0} onReady={() => onReady(car.id)} />
           </Suspense>
 
           {/* local studio reflections, no downloads */}
@@ -76,7 +91,8 @@ export default function CarStage({ car, camera = [6.5, 2.4, 7.5], fov = 30, look
             <Lightformer form="ring" intensity={2} color="#ffffff" position={[0, 2, 8]} scale={3} />
           </Environment>
 
-          <ContactShadows position={[0, 0, 0]} opacity={0.85} scale={12} blur={2.4} far={3} color="#000000" />
+          <OneShadow of={ready && car.id} />
+          <ContactShadows key={ready ? car.id : ''} frames={1} position={[0, 0, 0]} opacity={0.85} scale={12} blur={2.4} far={3} color="#000000" />
         </Suspense>
 
         <NeonFloor color={car.glow} />
@@ -90,7 +106,7 @@ export default function CarStage({ car, camera = [6.5, 2.4, 7.5], fov = 30, look
           maxPolarAngle={Math.PI / 2.1}
           target={[0, 0.6, 0]}
         />
-      </Canvas>
+      </Canvas>}
     </div>
   )
 }

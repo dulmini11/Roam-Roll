@@ -47,19 +47,12 @@ export default function Landing() {
 
       {/* HERO */}
       <section className="hero" id="top">
-        <div className="hero-smoke" aria-hidden="true" />
+        <img className="hero-car" src="/hero/car.webp" width="2560" height="1360" alt="A black racing car with a thin red light on a shiny floor" fetchpriority="high" />
         <h1 className="hero-title">
-          <span className="line-1">Roam</span>
-          <span className="line-2">&amp; Roll</span>
+          <span>Roam</span> <span>&amp; Roll</span>
         </h1>
 
-        <div className="hero-car">
-          <CarStage car={CARS[0]} mode="hero" camera={[6.6, 2.1, 7.6]} lookY={1.25} />
-        </div>
-
-        <p className="hero-tag">
-          <b>D</b>rive anywhere. Pick a car, pick a place, and roam a toy-sized world at full speed.
-        </p>
+        <p className="hero-tag">Pick a car, pick a place, and drive at full speed.</p>
 
         <a className="hero-play" href="#/play" aria-label="Play">
           <span className="ring" />
@@ -152,7 +145,7 @@ export default function Landing() {
           <p className="more-cars">{CARS.length} cars in the Garage</p>
         </div>
         <div className="garage-view" style={{ '--glow': car.glow }}>
-          <CarStage car={car} mode="garage" camera={[6, 2.2, 6.5]} fov={32} />
+          <CarStage car={car} camera={[6, 2.2, 6.5]} fov={32} />
           <CarLoading />
           <div className="garage-nav">
             <button aria-label="Previous car" onClick={() => setCarIndex((carIndex - 1 + SHOWCASE.length) % SHOWCASE.length)}>

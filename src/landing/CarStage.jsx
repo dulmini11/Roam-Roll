@@ -1,8 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import CarModel from '../shared/CarModel'
-import Smoke from './Smoke'
 
 // Only render while the stage is on screen (saves the GPU while scrolling)
 function useInView(ref) {
@@ -26,16 +25,6 @@ function FitCamera({ position, lookY }) {
   return null
 }
 
-// Slow turntable that also leans toward the mouse a little
-function Turntable({ children, speed = 0.18 }) {
-  const ref = useRef()
-  useFrame(({ pointer }, dt) => {
-    ref.current.rotation.y += dt * speed
-    ref.current.rotation.x += (pointer.y * 0.05 - ref.current.rotation.x) * 0.05
-  })
-  return <group ref={ref}>{children}</group>
-}
-
 function NeonFloor({ color }) {
   return (
     <group>
@@ -52,10 +41,9 @@ function NeonFloor({ color }) {
 }
 
 /**
- * Transparent 3D stage with a single car, studio lighting in the theme colours.
- * mode "hero": auto turntable. mode "garage": drag to orbit.
+ * Transparent 3D stage with a single car, studio lighting in the theme colours; drag to orbit.
  */
-export default function CarStage({ car, mode = 'hero', camera = [6.5, 2.4, 7.5], fov = 30, lookY = 0.5 }) {
+export default function CarStage({ car, camera = [6.5, 2.4, 7.5], fov = 30, lookY = 0.5 }) {
   const wrap = useRef()
   const inView = useInView(wrap)
 
@@ -75,16 +63,10 @@ export default function CarStage({ car, mode = 'hero', camera = [6.5, 2.4, 7.5],
         <pointLight position={[5, 1.2, 2]} color="#8b5cf6" intensity={60} />
 
         <Suspense fallback={null}>
-          {mode === 'hero' ? (
-            <Turntable>
-              <CarModel url={car.model} paint={car.paint} hide={car.hide} />
-            </Turntable>
-          ) : (
-            // own Suspense: the studio lights stay on while the next car downloads
-            <Suspense fallback={null}>
-              <CarModel key={car.id} url={car.model} paint={car.paint} hide={car.hide} />
-            </Suspense>
-          )}
+          {/* own Suspense: the studio lights stay on while the next car downloads */}
+          <Suspense fallback={null}>
+            <CarModel key={car.id} url={car.model} paint={car.paint} hide={car.hide} />
+          </Suspense>
 
           {/* local studio reflections, no downloads */}
           <Environment resolution={256} frames={1}>
@@ -97,19 +79,17 @@ export default function CarStage({ car, mode = 'hero', camera = [6.5, 2.4, 7.5],
           <ContactShadows position={[0, 0, 0]} opacity={0.85} scale={12} blur={2.4} far={3} color="#000000" />
         </Suspense>
 
-        {mode === 'hero' ? <Smoke /> : <NeonFloor color={car.glow} />}
+        <NeonFloor color={car.glow} />
 
-        {mode === 'garage' && (
-          <OrbitControls
-            enablePan={false}
-            enableZoom={false}
-            autoRotate
-            autoRotateSpeed={0.8}
-            minPolarAngle={Math.PI / 3.2}
-            maxPolarAngle={Math.PI / 2.1}
-            target={[0, 0.6, 0]}
-          />
-        )}
+        <OrbitControls
+          enablePan={false}
+          enableZoom={false}
+          autoRotate
+          autoRotateSpeed={0.8}
+          minPolarAngle={Math.PI / 3.2}
+          maxPolarAngle={Math.PI / 2.1}
+          target={[0, 0.6, 0]}
+        />
       </Canvas>
     </div>
   )

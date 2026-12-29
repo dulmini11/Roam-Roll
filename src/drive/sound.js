@@ -71,18 +71,37 @@ const bank = (name) =>
     return l
   })
 
-/** Makes the engine loops a few at a time while the location loads, so the race starts without a pause. Returns a cancel function. */
+let worker = null
+const asked = new Map() // 'Super 3' → a promise that resolves once that loop is there
+
+/** Has the engine loops made in the background (nothing is made twice). Resolves when they're ready. */
 export function prepareSound(carClass) {
-  const todo = [voiceOf(carClass), RIVAL].flatMap((name) => SPEEDS.map((_, i) => [name, i]))
-  let timer = 0
-  const next = () => {
-    const job = todo.shift()
-    if (!job) return
-    loop(...job)
-    timer = setTimeout(next, 30)
-  }
-  timer = setTimeout(next, 0)
-  return () => clearTimeout(timer)
+  const jobs = [voiceOf(carClass), RIVAL].flatMap((name) => SPEEDS.map((_, i) => [name, i]))
+  return Promise.all(
+    jobs.map(([name, i]) => {
+      const key = `${name} ${i}`
+      if (!asked.has(key))
+        asked.set(
+          key,
+          new Promise((done) => {
+            if (made[name]?.[i]) return done()
+            try {
+              worker ??= new Worker(new URL('./engineWorker.js', import.meta.url), { type: 'module' })
+            } catch {
+              return done() // no workers here: startSound makes the loops itself
+            }
+            worker.addEventListener('message', ({ data }) => {
+              if (data.name !== name || data.i !== i) return
+              ;(made[name] ??= [])[i] ??= data.l
+              done()
+            })
+            worker.addEventListener('error', () => done())
+            worker.postMessage({ name, i, args: [RATE, SPEEDS[i], VOICES[name]] })
+          })
+        )
+      return asked.get(key)
+    })
+  )
 }
 
 const filter = (type, frequency, Q = 0.7, gain = 0) => {

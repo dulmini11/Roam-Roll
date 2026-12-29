@@ -120,7 +120,7 @@ export default function PlayerCar({ track, mode, active }) {
   useReflections(all, shine)
   const sound = useRef(null)
   const gearbox = useMemo(makeGearbox, [car])
-  useEffect(() => prepareSound(car.class), [car])
+  useEffect(() => void prepareSound(car.class), [car])
   useEffect(() => {
     if (!active) return
     sound.current = startSound(car.class)

@@ -268,6 +268,7 @@ export default function PlayerCar({ track, mode, active }) {
               numberAt={car.flip ? 0.12 : -0.12}
               wheels={car.id}
               flip={car.flip}
+              merge
             />
           </group>
         </group>

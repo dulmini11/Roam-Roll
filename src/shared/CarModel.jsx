@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CARS } from './cars'
 import { warmUp } from './warmUp'
 import { cutWheels } from './wheels'
+import { mergeCar } from './mergeCar'
 
 /**
  * Copies a material and tones its colour (including texture colour) in the shader:
@@ -155,9 +156,10 @@ function visibleBox(root) {
  * Loads a car .glb and normalises it: length along X, sitting on y = 0,
  * centred, and scaled to `length` metres — so any model drops in the same way.
  * `wheels` = the car's id gives it turning wheels (see wheels.js; `flip` if its nose points the other way).
+ * `merge` joins its pieces, which costs a moment now and makes driving smoother.
  * With `onReady` it stays hidden until the graphics card has everything, then calls onReady().
  */
-export default function CarModel({ url, length = 4.6, paint, hide, body, color, number = null, numberAt = 0, wheels, flip, onReady, ...props }) {
+export default function CarModel({ url, length = 4.6, paint, hide, body, color, number = null, numberAt = 0, wheels, flip, merge, onReady, ...props }) {
   const { scene } = useGLTF(url)
 
   const model = useMemo(() => {
@@ -182,13 +184,16 @@ export default function CarModel({ url, length = 4.6, paint, hide, body, color, 
     const center = box.getCenter(new THREE.Vector3())
     car.position.set(-center.x, -box.min.y, -center.z)
 
+    // parts that share a material keep sharing its painted copy
+    const copies = new Map()
+    const once = (m, make) => copies.get(m) ?? (copies.set(m, make(m, paint)), copies.get(m))
     car.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true
         o.receiveShadow = true
         // body panels (named in cars.js) can be repainted; everything else keeps its look
-        if (body && o.material && !Array.isArray(o.material) && new RegExp(body, 'i').test(o.material.name)) o.material = paintable(o.material, paint)
-        else if (paint && o.material) o.material = tonePaint(o.material, paint)
+        if (body && o.material && !Array.isArray(o.material) && new RegExp(body, 'i').test(o.material.name)) o.material = once(o.material, paintable)
+        else if (paint && o.material) o.material = once(o.material, tonePaint)
         // "transmission" glass re-draws the whole scene every frame; plain see-through glass looks
         // nearly the same and is far cheaper
         for (const m of [o.material].flat()) {
@@ -203,8 +208,11 @@ export default function CarModel({ url, length = 4.6, paint, hide, body, color, 
       }
     })
     if (wheels) cutWheels(wrap, wheels, length, flip, body)
+    if (merge) wrap.userData.made = mergeCar(wrap)
     return wrap
-  }, [scene, length, paint, hide, body, wheels, flip])
+  }, [scene, length, paint, hide, body, wheels, flip, merge])
+
+  useEffect(() => () => model.userData.made?.forEach((g) => g.dispose()), [model])
 
   // repaint live: just update the body materials' colour, no reload
   useLayoutEffect(() => {

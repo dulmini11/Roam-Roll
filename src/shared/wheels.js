@@ -136,6 +136,7 @@ export function cutWheels(model, id, length, flip = false, body) {
   }
   for (const w of wheels) model.add(w.steer)
 
+  model.userData.wheelGroups = wheels.flatMap((w) => [w.spin, w.steer])
   let lock = 0
   model.userData.roll = (speed, steer, dt) => {
     // less lock at speed, like a driver's hands; a little late, so computer drivers don't twitch

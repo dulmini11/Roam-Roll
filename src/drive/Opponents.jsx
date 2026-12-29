@@ -89,7 +89,7 @@ export default function Opponents({ cars, police, refs, shadow, scale }) {
         <planeGeometry args={[3, 5.7]} />
       </mesh>
       <group ref={body} position-y={0.02} rotation-y={-Math.PI / 2 + (car.flip ? Math.PI : 0)}>
-        <CarModel url={car.model} length={LENGTH} paint={car.paint} hide={car.hide} body={car.body} color={COLORS[k % 3]} wheels={car.id} flip={car.flip} />
+        <CarModel url={car.model} length={LENGTH} paint={car.paint} hide={car.hide} body={car.body} color={COLORS[k % 3]} wheels={car.id} flip={car.flip} merge />
       </group>
       {police && <PoliceLights car={body} />}
     </group>

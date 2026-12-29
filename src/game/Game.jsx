@@ -6,6 +6,7 @@ import { RULES } from '../locations/rules'
 import { clipUrl } from './clips'
 import DriveHud from '../drive/DriveHud'
 import RaceHud from '../drive/RaceHud'
+import PauseMenu from '../drive/PauseMenu'
 import { prepareWorld } from './openWorld'
 import { WORLDS as FILES } from './worlds'
 import './game.css'
@@ -96,6 +97,8 @@ export default function Game({ locationId, mode }) {
   // while driving, picture sharpness follows the computer: lower if it can't keep up, higher if it can
   const [sharp, setSharp] = useState(lastSharp)
   const store = useRef(null)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => setPaused(false), [locationId])
 
   if (!World) {
     const closed = LOCATIONS.find((l) => l.id === locationId)
@@ -119,7 +122,7 @@ export default function Game({ locationId, mode }) {
         key={location.id}
         shadows
         gl={{ antialias: !location.glow }} // glow draws into its own picture first, so smoothing the canvas is wasted work
-        frameloop={Drive && !started ? 'never' : 'always'} // see prepareWorld
+        frameloop={Drive && !started ? 'never' : paused ? 'demand' : 'always'} // see prepareWorld; paused = one still picture
         dpr={Drive ? Math.min(window.devicePixelRatio, 1.5) * sharp : [1, 1.5]}
         camera={{ position: view.camera, fov: 45, near: 0.5, far: view.far }}
         onCreated={(state) => {
@@ -129,7 +132,7 @@ export default function Game({ locationId, mode }) {
       >
         {clipId === location.id && <Suspense fallback={null}>
           <World />
-          {Drive && started && (
+          {Drive && started && !paused && (
             <PerformanceMonitor
               factor={(lastSharp() - LEAST) / (1 - LEAST)}
               iterations={6}
@@ -140,7 +143,7 @@ export default function Game({ locationId, mode }) {
               onFallback={() => setSharp((k) => keepSharp(Math.min(k, 0.7)))}
             />
           )}
-          {Drive && <Drive mode={picked} active={started} />}
+          {Drive && <Drive mode={picked} active={started} paused={paused} />}
           <WorldReady key={location.id} onReady={() => (readyId.current = location.id)} />
           {demo && <DemoLap world={location.world} />}
         </Suspense>}
@@ -157,6 +160,7 @@ export default function Game({ locationId, mode }) {
         <>
           <DriveHud />
           <RaceHud location={location} picked={picked} />
+          <PauseMenu location={location} paused={paused} setPaused={setPaused} />
         </>
       )}
       <LoadingScreen key={`load-${location.id}`} name={location.name} world={location.world} prepare={(alive, onStep) => prepareWorld({ onStep, getState: () => store.current, isReady: () => readyId.current === location.id, alive })} onLeave={() => setStartedId(location.id)} onClip={() => setClipId(location.id)} />

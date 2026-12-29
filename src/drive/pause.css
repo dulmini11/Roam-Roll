@@ -1,0 +1,42 @@
+.pause-button { top: 112px; }
+.game-screen:has(.brief, .results) .pause-button { display: none; }
+
+.pause {
+  width: min(360px, calc(100vw - 32px));
+  margin: auto;
+  padding: 26px 28px 28px;
+  border: 0;
+  border-top: 3px solid var(--red);
+  background: linear-gradient(160deg, rgba(38, 35, 46, 0.95), rgba(13, 11, 18, 0.97));
+  color: #fff;
+  font: italic 600 20px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+}
+.pause[open] { animation: pause-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.pause::backdrop { background: rgba(8, 6, 12, 0.6); backdrop-filter: blur(5px); }
+.pause p { margin: 0; color: #c9c1d2; }
+.pause h2 { margin: 0 0 18px; font: italic 700 54px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.pause-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 18px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, padding 0.15s;
+}
+.pause-item.btn-primary { background: var(--red); box-shadow: none; }
+.pause-item:hover { padding-left: 24px; }
+.pause-item:not(.btn-primary):hover { background: rgba(255, 255, 255, 0.18); }
+.pause-item:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pause kbd { padding: 2px 8px; background: rgba(0, 0, 0, 0.25); font: 600 13px var(--font-body); }
+@keyframes pause-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .pause[open] { animation: none; } }

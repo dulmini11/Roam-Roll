@@ -27,6 +27,7 @@ export default function DriveHud() {
         <li><kbd>B</kbd> Look behind</li>
         <li><kbd>R</kbd> Back on the road</li>
         <li><kbd>M</kbd> Sound</li>
+        <li><kbd>Esc</kbd> Pause</li>
       </ul>
     </>
   )

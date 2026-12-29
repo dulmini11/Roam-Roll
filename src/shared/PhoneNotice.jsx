@@ -9,24 +9,21 @@ const seen = () => {
     return null
   }
 }
-const remember = (v) => {
+const remember = () => {
   try {
-    sessionStorage.setItem(KEY, v)
+    sessionStorage.setItem(KEY, 'seen')
   } catch { /* asked again next time */ }
 }
 
-// a phone or tablet: touch, and no mouse or trackpad
-export const isPhone = () =>
+/** true = a phone or tablet (touch, and no mouse or trackpad): racing is only for computers */
+export const cantDrive = () =>
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !window.matchMedia('(any-pointer: fine)').matches)
-
-/** true = this device can't drive, unless the player said there's a keyboard */
-export const cantDrive = () => isPhone() && seen() !== 'keyboard'
 
 /**
  * Tells phone players that driving needs a computer.
  * Shown once per visit when the game opens; `race` = in place of a race, which would only load for nothing.
  */
-export default function PhoneNotice({ race, onKeyboard }) {
+export default function PhoneNotice({ race }) {
   const [open, setOpen] = useState(() => race || !seen())
   const [copied, setCopied] = useState(false)
   const main = useRef()
@@ -60,14 +57,7 @@ export default function PhoneNotice({ race, onKeyboard }) {
           computer for the best experience.
         </p>
         <button ref={main} className="btn btn-primary" onClick={copy}>{copied ? 'Link copied' : 'Send me the link'}</button>
-        {race ? (
-          <>
-            <a className="btn btn-ghost" href="#/play">Back to locations</a>
-            <button className="phone-keys" onClick={() => (remember('keyboard'), onKeyboard())}>I have a keyboard</button>
-          </>
-        ) : (
-          <button className="btn btn-ghost" onClick={() => (remember('seen'), setOpen(false))}>Just look around</button>
-        )}
+        {!race && <button className="btn btn-ghost" onClick={() => (remember(), setOpen(false))}>Just look around</button>}
       </div>
     </div>
   )

@@ -121,7 +121,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
         <nav className="res-actions" aria-label="What next">
           <a className="res-btn" href={`#/garage/${location.id}`}>Change car</a>
           {onChoose && <button className="res-btn" onClick={onChoose}>Other rule</button>}
-          <button ref={goNext ? undefined : main} className={`res-btn${goNext ? '' : ' is-main'}`} onClick={onRetry}>{failed ? 'Try again' : 'Retry'}</button>
+          <button ref={goNext ? undefined : main} data-sound="start" className={`res-btn${goNext ? '' : ' is-main'}`} onClick={onRetry}>{failed ? 'Try again' : 'Retry'}</button>
           {goNext && <a ref={main} className="res-btn is-main" href={`#/garage/${next.id}`}>Next: {next.name}</a>}
         </nav>
       </div>

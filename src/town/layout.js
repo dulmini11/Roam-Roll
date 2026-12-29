@@ -54,7 +54,7 @@ export const STANDS = [
 ]
 
 /*
- * The building set in public/models/town/buildings.glb, real sizes in metres:
+ * The building kinds (shapes in buildings.js), real sizes in metres:
  * w = along the street, d = depth, roof = height of the flat roof. Fronts face +Z.
  */
 export const KIT = {
@@ -62,8 +62,8 @@ export const KIT = {
   deco_low: { w: 10.5, d: 11, roof: 12.6 },
   stone: { w: 16, d: 20, roof: 22.5 },
   brick: { w: 9.9, d: 17, roof: 13.8 },
-  pink_shop: { w: 18, d: 49.3, roof: 20.8, sz: 0.42 }, // very deep model: shortened to fit half a block
-  blue_shop: { w: 18, d: 49.3, roof: 25.2, sz: 0.42 },
+  pink_shop: { w: 18, d: 20.7, roof: 20.8 },
+  blue_shop: { w: 18, d: 20.7, roof: 25.2 },
   bank: { w: 8.9, d: 15.7, roof: 38.8, crown: true },
   beige_tower: { w: 21.1, d: 10.2, roof: 52 },
   ribs: { w: 42.1, d: 14.3, roof: 29.3 },
@@ -103,10 +103,10 @@ export function buildings(seed = 4) {
   const put = (kind, x, z, rot, stretch = 1) => {
     const k = KIT[kind]
     const s = k.s ?? 1
-    out.push({ kind, x, z, rot, sx: s, sy: s * stretch, sz: s * (k.sz ?? 1), r: rand() })
+    out.push({ kind, x, z, rot, sx: s, sy: s * stretch, sz: s, r: rand() })
   }
   // depth of a building once scaled
-  const depth = (kind) => KIT[kind].d * (KIT[kind].s ?? 1) * (KIT[kind].sz ?? 1)
+  const depth = (kind) => KIT[kind].d * (KIT[kind].s ?? 1)
   for (let bx = TOWN.x0; bx < TOWN.x1; bx += BLOCK) {
     for (let bz = TOWN.z0; bz < TOWN.z1; bz += BLOCK) {
       const cx = bx + BLOCK / 2

@@ -45,23 +45,6 @@
 }
 
 /* under the back button */
-.sound-button {
-  position: fixed;
-  top: 64px;
-  left: 16px;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 50%;
-  background: rgba(14, 9, 20, 0.78);
-  color: #f4eef8;
-  cursor: pointer;
-}
-.sound-button:hover { background: var(--red); }
 
 /* race numbers straight on the picture, over a soft shade so they read on a bright sky too */
 .hud-top {

@@ -23,7 +23,8 @@ const LAPS = {
   // above the street lamps, looking up a little so the big banners are in view
   night: { curve: nightTrack, speed: 30, start: 0.945, flight: [[0, 5.5], [8, 8.5]], lookUp: 9 },
   mini: { curve: miniTrack, speed: 44, start: 0.485, lift: 0.1 },
-  miami: { curve: miamiTrack, speed: 42, start: 0.99, lift: 0.1 },
+  // down to the avenue with the sea beside it, then up again over the roofs
+  miami: { curve: miamiTrack, speed: 46, start: 0.004, flight: [[0, 30], [3.6, 5], [5, 5], [9, 38]], lookUp: 7 },
 }
 
 const UP = new THREE.Vector3(0, 1, 0)

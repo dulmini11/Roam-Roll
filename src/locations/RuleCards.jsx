@@ -49,7 +49,7 @@ export default function RuleCards({ modes, laps, onPick }) {
   return (
     <div className="rules">
       {modes.map((m, k) => (
-        <button key={k} ref={k ? undefined : first} className={`rule rule-${m.rule.type}`} style={{ '--k': k }} onClick={() => onPick(k)}>
+        <button key={k} data-sound="start" ref={k ? undefined : first} className={`rule rule-${m.rule.type}`} style={{ '--k': k }} onClick={() => onPick(k)}>
           <span className="rule-top">
             <span>{laps} {laps > 1 ? 'laps' : 'lap'}</span>
             <b>{String(k + 1).padStart(2, '0')}</b>

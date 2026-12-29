@@ -4,7 +4,7 @@ import { useTexture } from '@react-three/drei'
 import { FACADES, buildCity, nightWall } from './facades'
 import { lots } from './layout'
 
-const DIR = '/models/night/hk/'
+const DIR = '/textures/night/'
 const NAMES = Object.keys(FACADES)
 export const FILES = [...NAMES.map((n) => `${DIR}${n}.webp`), ...NAMES.map((n) => `${DIR}${n}_lights.webp`), ...['concrete', 'shops', 'signs'].map((n) => `${DIR}${n}.webp`)]
 

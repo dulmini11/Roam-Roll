@@ -19,7 +19,24 @@ function skipHostedModels() {
   }
 }
 
+// Chat apps only show the link picture if its address is complete. Vercel gives the site's address
+// while building; anywhere else set SITE_URL, for example https://my-game.example
+function shareLinks(env) {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const site = (env.SITE_URL || (host ? `https://${host}` : '')).replace(/\/$/, '')
+  return {
+    name: 'share-links',
+    apply: 'build',
+    transformIndexHtml: (html) =>
+      site
+        ? html
+            .replace('content="/share.jpg"', `content="${site}/share.jpg"`)
+            .replace('<meta property="og:type"', `<meta property="og:url" content="${site}/" />\n    <meta property="og:type"`)
+        : html,
+  }
+}
+
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd())
-  return { plugins: [react(), env.VITE_ASSET_URL && skipHostedModels()] }
+  const env = loadEnv(mode, process.cwd(), ['VITE_', 'SITE_'])
+  return { plugins: [react(), shareLinks(env), env.VITE_ASSET_URL && skipHostedModels()] }
 })

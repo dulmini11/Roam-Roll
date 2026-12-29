@@ -2,8 +2,8 @@ import { useGLTF, useTexture } from '@react-three/drei'
 
 /*
  * Each location's world and its drive.js (road and barriers) are their own chunks, downloaded only when needed.
- * `models` and `pictures` = its files, so they can be fetched ahead. The Island and Downtown ask for theirs
- * themselves as soon as their code is there. A missing file here only means it loads a little later.
+ * `models` and `pictures` = its files, so they can be fetched ahead. The Island, Downtown and Ocean Avenue ask for
+ * theirs themselves as soon as their code is there. A missing file here only means it loads a little later.
  */
 const night = (name) => `/models/night/${name}`
 export const WORLDS = {
@@ -22,12 +22,7 @@ export const WORLDS = {
     more: async () => useTexture.preload((await import('../night/RealBuildings')).FILES),
   },
   mini: { world: () => import('../mini/MiniRaceway'), drive: () => import('../mini/drive'), models: ['/models/mini/wheel.glb'] },
-  miami: {
-    world: () => import('../miami/Miami'),
-    drive: () => import('../miami/drive'),
-    models: ['/models/miami/city.glb'],
-    pictures: ['/models/town/pavement.jpg'],
-  },
+  miami: { world: () => import('../miami/Miami'), drive: () => import('../miami/drive') },
 }
 
 const asked = new Set()

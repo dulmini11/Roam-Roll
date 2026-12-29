@@ -100,7 +100,7 @@ function Headlights({ scale }) {
  * shine = how strongly the car reflects light (lower at night), lamps = headlights on,
  * boxed = keep the camera between the barriers too (for tunnels and high walls)
  */
-export default function PlayerCar({ track, mode, active }) {
+export default function PlayerCar({ track, mode, active, paused }) {
   const { path, lift = 0, pace = 1, shine = 1, lamps = false, boxed = false } = track
   const car = useMemo(() => CARS.find((c) => c.id === getSelectedCarId()), [])
   const spec = useMemo(() => driveSpecs(car), [car])
@@ -129,6 +129,7 @@ export default function PlayerCar({ track, mode, active }) {
       sound.current = null
     }
   }, [active, car])
+  useEffect(() => sound.current?.hush(paused), [paused])
 
   useLayoutEffect(() => {
     body.current.traverse((o) => o.isMesh && (o.castShadow = false))
@@ -143,6 +144,7 @@ export default function PlayerCar({ track, mode, active }) {
   }, [])
 
   useFrame((three, delta) => {
+    if (paused) return
     const dt = Math.min(delta, 0.1)
     const k = keys.current
     if (telemetry.restart || telemetry.choose || telemetry.go != null) {

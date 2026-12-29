@@ -2,11 +2,7 @@ import * as THREE from 'three'
 import { seededRandom } from '../world/track'
 
 /*
- * Smart, upmarket night buildings. The four luxury fronts (luxe, marble, sky, terrace), window lights and
- * signs are drawn for this game; the office fronts and shop windows come from
- * "burnout revenge - central route long" by amogusstrikesback2 on Sketchfab, CC BY 4.0
- * https://sketchfab.com/3d-models/burnout-revenge-central-route-long-96d5596ba7744ddcbe7b5547903c606e
- * Changed for this game: sharpened, with new window lights and complete building shapes.
+ * Smart, upmarket night buildings. All the fronts, window lights, shop windows and signs are drawn for this game.
  *
  * Every front has two pictures: the wall itself, and its lit windows (a bigger picture covering
  * `tiles` × `tiles` copies of the wall, so neighbouring windows are lit differently).

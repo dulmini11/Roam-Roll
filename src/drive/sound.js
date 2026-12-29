@@ -168,7 +168,7 @@ function makeNoise(bus, sources, ...filters) {
   return out.gain
 }
 
-/** Starts the sounds of one race. Returns { update(frame), stop() }, or null where the browser has no sound. */
+/** Starts the sounds of one race. Returns { update(frame), hush(on), stop() }, or null where the browser has no sound. */
 export function startSound(carClass) {
   if (!open()) return null
   wake()
@@ -285,6 +285,10 @@ export function startSound(carClass) {
 
   return {
     update,
+    /** Silence while the race is paused */
+    hush(on) {
+      bus.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, on ? 0.04 : 0.12)
+    },
     stop() {
       events.forEach((e) => window.removeEventListener(e, wake))
       document.removeEventListener('visibilitychange', hidden)

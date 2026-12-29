@@ -6,6 +6,7 @@ import MyGarage from './garage/MyGarage'
 import Progress from './progress/Progress'
 import About from './about/About'
 import Credits from './about/Credits'
+import SoundButton from './drive/SoundButton'
 import PhoneNotice, { cantDrive } from './shared/PhoneNotice'
 
 // The 3D world is only downloaded when a location is opened
@@ -26,12 +27,13 @@ function readRoute() {
 }
 
 function Screen({ route }) {
-  const [phone, setPhone] = useState(cantDrive)
+  const [phone] = useState(cantDrive)
   const isGame = route.screen === 'game'
-  if (phone && isGame) return <PhoneNotice key="race" race onKeyboard={() => setPhone(false)} />
+  if (phone && isGame) return <PhoneNotice key="race" race />
   return (
     <>
       <Page route={route} />
+      {!isGame && <SoundButton menu />}
       {phone && !['about', 'credits'].includes(route.screen) && <PhoneNotice key="hello" />}
     </>
   )

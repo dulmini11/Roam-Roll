@@ -1,3 +1,4 @@
+import { playButton } from '../shared/uiSound'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
@@ -74,9 +75,14 @@ export default function GaragePage({ locationId }) {
   // keyboard: ← → to move, Enter to select
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'ArrowLeft') move(-1)
-      if (e.key === 'ArrowRight') move(1)
-      if (e.key === 'Enter') select()
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+      if (step) {
+        playButton('move')
+        move(step)
+      }
+      if (e.key !== 'Enter' || e.target.closest?.('a, button')) return // Enter on a button presses that one
+      playButton(locked ? 'locked' : 'go')
+      select()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

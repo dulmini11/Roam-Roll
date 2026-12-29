@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useGLTF, useTexture } from '@react-three/drei'
+import { useTexture } from '@react-three/drei'
 import InstancedParts from '../shared/InstancedParts'
-import { bakeParts, meshesUnder } from '../shared/kit'
 import { groundMaterial } from '../shared/groundTexture'
 import { seededRandom } from '../world/track'
 import { buildings, parks, streetSpots, KIT, TOWN, BLOCK, STREET, GROUNDS } from './layout'
+import { FRONTS, buildKind, frontUrl, useFronts } from './buildings'
 
 function useInstances(ref, items, place) {
   useLayoutEffect(() => {
@@ -29,38 +29,22 @@ function useInstances(ref, items, place) {
 // gentle tints so copies of the same building don't look identical
 const TINTS = ['#ffffff', '#fff0e0', '#eaf1fb', '#f4efe2', '#e9e4de', '#fbe9e4']
 
-/** One kind from the building set, drawn once per copy */
-function Kind({ scene, kind, items }) {
-  const parts = useMemo(
-    () => bakeParts(meshesUnder(scene.getObjectByName(kind)), scene, { mergeByTexture: true }),
-    [scene, kind]
-  )
-  const placed = useMemo(
-    () => items.map((b) => ({ x: b.x, z: b.z, rot: b.rot, scale: [b.sx, b.sy, b.sz], color: TINTS[Math.floor(b.r * TINTS.length)] })),
-    [items]
-  )
-  return <InstancedParts parts={parts} items={placed} />
-}
-
-/*
- * Photo-textured buildings taken from "asphalt 7 miami" by amogusstrikesback2 on Sketchfab, CC BY 4.0
- * https://sketchfab.com/3d-models/asphalt-7-miami-9d445af719fb4817a5ed36b410f558e4
- * Changed for this game: single buildings cut out, open backs and roofs closed.
- */
-const BUILDINGS = '/models/town/buildings.glb'
-useGLTF.preload(BUILDINGS)
+useTexture.preload(FRONTS.map(frontUrl))
 
 function Buildings({ all }) {
-  const { scene } = useGLTF(BUILDINGS)
-  useMemo(() => {
-    scene.traverse((o) => {
-      if (o.isMesh && o.material.map) o.material.map.anisotropy = 8
-    })
-  }, [scene])
-  return Object.keys(KIT).map((kind) => {
-    const items = all.filter((b) => b.kind === kind)
-    return items.length ? <Kind key={kind} scene={scene} kind={kind} items={items} /> : null
-  })
+  const materials = useFronts()
+  const kinds = useMemo(
+    () =>
+      Object.keys(KIT).map((kind) => ({
+        kind,
+        parts: buildKind(kind).map(({ name, geometry }) => ({ geometry, material: materials[name] })),
+        items: all
+          .filter((b) => b.kind === kind)
+          .map((b) => ({ x: b.x, z: b.z, rot: b.rot, scale: [b.sx, b.sy, b.sz], color: TINTS[Math.floor(b.r * TINTS.length)] })),
+      })),
+    [all, materials]
+  )
+  return kinds.map((k) => <InstancedParts key={k.kind} parts={k.parts} items={k.items} />)
 }
 
 // air-con units and water tanks on flat roofs

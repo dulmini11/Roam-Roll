@@ -21,8 +21,6 @@ export const CREDITS = {
   ],
   Places: [
     ['"We Are Watching" Cyberpunk Dystopian Sign', 'Joe Kachnic', 'by', 'https://sketchfab.com/3d-models/we-are-watching-cyberpunk-dystopian-sign-ea6bd2044bc640d88741b645222e85dc'],
-    ['asphalt 7 miami', 'amogusstrikesback2', 'by', 'https://sketchfab.com/3d-models/asphalt-7-miami-9d445af719fb4817a5ed36b410f558e4'],
-    ['burnout revenge - central route long', 'amogusstrikesback2', 'by', 'https://sketchfab.com/3d-models/burnout-revenge-central-route-long-96d5596ba7744ddcbe7b5547903c606e'],
     ['Cloud Test', 'Andrey Martyanov', 'by', 'https://sketchfab.com/3d-models/cloud-test-6d1fff581b3a424d88ee2125f909f3f3'],
     ['Football/Soccer Stadium', 'ninja3dmodels', 'by', 'https://sketchfab.com/3d-models/footballsoccer-stadium-27d249c5d02f4fe394010a823e24d5a4'],
     ['Game Asset: Village Cottage', 'MA3D', 'by', 'https://sketchfab.com/3d-models/game-asset-village-cottage-f64fe8431c664d959d90ac2c7cdb2333'],

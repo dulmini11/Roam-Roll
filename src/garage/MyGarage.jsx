@@ -4,6 +4,8 @@ import { useProgress } from '@react-three/drei'
 import { CARS } from '../shared/cars'
 import { openLocation } from '../locations/locations'
 import { preloadClip } from '../game/clips'
+import { preloadWorld } from '../game/worlds'
+import { prepareSound } from '../drive/sound'
 import RuleCards from '../locations/RuleCards'
 import { RULES } from '../locations/rules'
 import { getBest } from '../shared/scores'
@@ -27,9 +29,19 @@ export const COLORS = [
   { name: 'Champagne Gold', hex: '#c7a14a' },
 ]
 
-function Loading() {
+// Shows until the car has arrived, then calls onDone (later downloads are for the location, not the car)
+function Loading({ onDone }) {
   const { active, progress } = useProgress()
-  if (!active) return null
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (active || done) return
+    const t = setTimeout(() => {
+      setDone(true)
+      onDone()
+    }, 700)
+    return () => clearTimeout(t)
+  }, [active, done])
+  if (!active || done) return null
   return (
     <div className="car-loading mg-loading">
       <span className="spinner" />
@@ -44,6 +56,12 @@ export default function MyGarage({ locationId, choosing }) {
   useEffect(() => {
     if (place) preloadClip(place.world)
   }, [place])
+  const [here, setHere] = useState(false) // the car is loaded: time to fetch the location
+  useEffect(() => {
+    if (!here || !place) return
+    prepareSound(car.class)
+    preloadWorld(place.world)
+  }, [here, place])
   const rules = choosing && place // last step before the race: pick a rule, with the garage still behind
   const best = rules && getBest(place.id)
   const car = CARS.find((c) => c.id === getSelectedCarId())
@@ -97,7 +115,7 @@ export default function MyGarage({ locationId, choosing }) {
         <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 32, position: [5.3, 1.55, 7.6] }} onCreated={(s) => import.meta.env.DEV && (window.__mygarage = s)}>
           <GarageRoom car={car} color={color} number={number} cover={cover} spinning={spinning || !!rules} />
         </Canvas>
-        <Loading />
+        <Loading onDone={() => setHere(true)} />
       </div>
 
 

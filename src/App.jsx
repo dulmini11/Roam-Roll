@@ -6,6 +6,7 @@ import MyGarage from './garage/MyGarage'
 import Progress from './progress/Progress'
 import About from './about/About'
 import Credits from './about/Credits'
+import PhoneNotice, { cantDrive } from './shared/PhoneNotice'
 
 // The 3D world is only downloaded when a location is opened
 const Game = lazy(() => import('./game/Game'))
@@ -22,6 +23,18 @@ function readRoute() {
   if (screen === 'play') return { screen: 'game', location, extra }
   if (screen === 'garage' || screen === 'my-car') return { screen, location, extra }
   return { screen: 'landing' }
+}
+
+function Screen({ route }) {
+  const [phone, setPhone] = useState(cantDrive)
+  const isGame = route.screen === 'game'
+  if (phone && isGame) return <PhoneNotice key="race" race onKeyboard={() => setPhone(false)} />
+  return (
+    <>
+      <Page route={route} />
+      {phone && !['about', 'credits'].includes(route.screen) && <PhoneNotice key="hello" />}
+    </>
+  )
 }
 
 export default function App() {
@@ -43,6 +56,10 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
+  return <Screen route={route} />
+}
+
+function Page({ route }) {
   if (route.screen === 'locations') return <LocationSelect />
   if (route.screen === 'progress') return <Progress />
   if (route.screen === 'about') return <About />

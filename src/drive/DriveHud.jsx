@@ -23,7 +23,7 @@ export default function DriveHud() {
       <ul className={`drive-keys${hints ? '' : ' is-gone'}`}>
         <li><kbd>↑</kbd><kbd>↓</kbd> Go / brake</li>
         <li><kbd>←</kbd><kbd>→</kbd> Steer</li>
-        <li><kbd>Space</kbd> Drift</li>
+        <li><kbd>Space</kbd>+<kbd>←</kbd><kbd>→</kbd> Drift</li>
         <li><kbd>B</kbd> Look behind</li>
         <li><kbd>R</kbd> Back on the road</li>
         <li><kbd>M</kbd> Sound</li>

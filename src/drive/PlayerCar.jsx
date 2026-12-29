@@ -16,6 +16,7 @@ import { takePortrait } from './portrait'
 import { makeRace, stepRace } from './race'
 import { prepareSound, startSound } from './sound'
 import { telemetry } from './telemetry'
+import TyreEffects from './TyreEffects'
 
 const STEP = 1 / 120
 const damp = THREE.MathUtils.damp
@@ -116,6 +117,7 @@ export default function PlayerCar({ track, mode, active, paused }) {
   const body = useRef()
   const lean = useRef()
   const cam = useRef({ h: state.h, dist: 7, slope: 0, shake: 0, left: 0, orbit: 0, spot: {} }).current
+  const tyres = useRef(null)
   const shadow = useBlobShadow()
   useReflections(all, shine)
   const sound = useRef(null)
@@ -182,7 +184,7 @@ export default function PlayerCar({ track, mode, active, paused }) {
     telemetry.gas = !!k.gas
     telemetry.kmh = ratio * car.specs.top // the meter shows the car's real-world speed
     if (racing) race.current.topSpeed = Math.max(race.current.topSpeed, telemetry.kmh)
-    telemetry.drifting = Math.abs(state.slip) > 2.6
+    telemetry.drifting = !!state.side || Math.abs(state.slip) > 2.6
     telemetry.reverse = state.speed < -0.3
 
     // from here on in scene units: `S` of them to a car metre
@@ -196,7 +198,8 @@ export default function PlayerCar({ track, mode, active, paused }) {
     // the body leans out of corners, squats under power and dips under braking
     lean.current.rotation.z = damp(lean.current.rotation.z, THREE.MathUtils.clamp(state.yaw * state.speed * 0.0028, -0.05, 0.05), 8, dt)
     lean.current.rotation.x = damp(lean.current.rotation.x, THREE.MathUtils.clamp(-state.push * 0.0016, -0.022, 0.03), 7, dt)
-    rollWheels(lean.current, state.speed, state.steer, dt)
+    rollWheels(lean.current, state.speed, state.side ? THREE.MathUtils.clamp(-state.tail * 1.6, -1, 1) : state.steer, dt) // front wheels point down the road in a drift
+    tyres.current?.(state, ground, cam.slope, dt)
 
     // (all of them while loading, so the graphics card has them ready)
     rivalGroups.forEach(({ current }, m) => current.forEach((g) => g && (g.visible = !active || m === race.current.mode)))
@@ -220,7 +223,8 @@ export default function PlayerCar({ track, mode, active, paused }) {
     }
 
     // chase camera: swings round a little late, and pulls back and widens with speed
-    const turn = Math.atan2(Math.sin(state.h - cam.h), Math.cos(state.h - cam.h))
+    const facing = state.h - state.tail * 0.7 // in a drift it looks where the car is going, so you see its side
+    const turn = Math.atan2(Math.sin(facing - cam.h), Math.cos(facing - cam.h))
     cam.h += turn * (1 - Math.exp(-5.5 * dt))
     cam.dist = damp(cam.dist, busted ? 8.4 : 6.6 + ratio * 1.3, 3, dt) // room for the police car too
     cam.shake = damp(Math.max(cam.shake, Math.min(0.22, impact * 0.02)), 0, 7, dt)
@@ -248,6 +252,7 @@ export default function PlayerCar({ track, mode, active, paused }) {
 
   return (
     <group ref={all}>
+      <TyreEffects run={tyres} S={path.scale} night={lamps} />
       {track.modes.map((m, k) => (
         <Opponents key={k} cars={rivals[k]} police={m.rule.type === 'police'} refs={rivalGroups[k]} shadow={shadow} scale={path.scale} />
       ))}

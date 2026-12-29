@@ -35,6 +35,7 @@ export default function RaceHud({ location, picked }) {
   const unit = useRef()
   const bar = useRef()
   const flash = useRef()
+  const drift = useRef()
   const [big, setBig] = useState(null) // '3', '2', '1', 'Go!', 'Finish!' … in the middle of the screen
   const [wrong, setWrong] = useState(false)
   const [result, setResult] = useState(null)
@@ -45,6 +46,9 @@ export default function RaceHud({ location, picked }) {
     let ended = 0
     let gate = 1
     let bonusUntil = 0
+    let run = 0 // points of the drift on screen
+    let lost = 0
+    let driftUntil = 0
     const draw = (now) => {
       id = requestAnimationFrame(draw)
       const race = telemetry.race
@@ -60,6 +64,20 @@ export default function RaceHud({ location, picked }) {
         own.current.closest('.hud').classList.toggle('is-danger', danger && race.phase !== 'countdown')
       }
       if (flash.current) flash.current.style.opacity = (race.phase === 'racing' || race.phase === 'busted') && race.policeAway != null ? Math.min(1, Math.max(0, (32 - race.policeAway) / 24)) : 0
+      // drift points count up, then stay a moment as "+120" or "Lost"
+      if (race.run > 20) {
+        run = race.run
+        driftUntil = 0
+        drift.current.className = 'race-drift is-on'
+        drift.current.lastChild.textContent = Math.round(run)
+      } else if (run) {
+        const hit = race.lost > lost
+        drift.current.className = `race-drift is-on ${hit ? 'is-lost' : 'is-kept'}`
+        drift.current.lastChild.textContent = hit ? 'Lost' : `+${Math.round(run)}`
+        run = 0
+        driftUntil = now + 1100
+      } else if (now > driftUntil) drift.current.className = 'race-drift'
+      lost = race.lost
       if (race.gate > gate && race.phase === 'racing') bonusUntil = now + 1000
       gate = race.gate
       setBig(
@@ -121,6 +139,7 @@ export default function RaceHud({ location, picked }) {
         </dl>
       </div>
       {big && !result && <div className={`race-big${big.length > 1 ? ' is-word' : ''}`} key={big} role="status">{big}</div>}
+      <div className="race-drift" ref={drift} aria-hidden="true"><span>Drift</span><b /></div>
       {wrong && <div className="race-wrong" role="alert">Wrong way! Turn round</div>}
       {brief && (
         <div className="brief" role="dialog" aria-label="Choose your challenge">

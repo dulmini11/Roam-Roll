@@ -115,6 +115,28 @@
   30% { transform: none; opacity: 1; }
 }
 
+/* points of the drift going on now */
+.race-drift {
+  position: fixed;
+  left: 50%;
+  bottom: 13%;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: #ffb020;
+  font: italic 700 clamp(34px, 4.6vw, 58px) / 1 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 14px rgba(14, 9, 20, 0.7);
+  opacity: 0;
+  translate: -50% 10px;
+  transition: opacity 0.2s, translate 0.2s, scale 0.2s;
+  pointer-events: none;
+}
+.race-drift span { font-size: 0.5em; letter-spacing: 0.08em; text-transform: uppercase; }
+.race-drift.is-on { opacity: 1; translate: -50% 0; }
+.race-drift.is-kept { color: #fff; scale: 1.12; }
+.race-drift.is-lost { color: #ff5a6b; }
+
 .race-wrong {
   position: fixed;
   top: 30%;

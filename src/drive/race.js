@@ -10,16 +10,20 @@ export const COUNTDOWN = 3
 const START_AT = -9 // metres before the start line
 const HIT_COST = 100
 const MAX_HIT_COST = 3000
+const DRIFT_POINTS = 4 // for a second of a sideways metre per second
+export const MAX_DRIFT = 1500 // most points drifting can add to a score
 const CAUGHT = 5.2 // metres between the middles of the two cars
 const PULL_UP = 1.7 // seconds the police car takes to stop beside you
 const BUSTED = 2.8 // seconds until the results may open
 export const STAR_SCORES = [0, 7000, 8500] // points for 1, 2 and 3 stars; keeping the rule is worth the first
 
 /** Driving every lap at par without touching a wall is worth 10,000 points; faster is worth more */
-export function scoreRace({ laps, par }, time, hits) {
+export function scoreRace({ laps, par, drift = 0 }, time, hits) {
   const speedPoints = Math.round((10000 * par * laps) / time)
-  const score = Math.max(500, speedPoints - Math.min(MAX_HIT_COST, hits * HIT_COST))
-  return { score, speedPoints, hitPoints: speedPoints - score, stars: STAR_SCORES.filter((s) => score >= s).length }
+  const base = Math.max(500, speedPoints - Math.min(MAX_HIT_COST, hits * HIT_COST))
+  const driftPoints = Math.min(MAX_DRIFT, Math.round(drift))
+  const score = base + driftPoints // stars are for speed and clean driving only
+  return { score, speedPoints, hitPoints: speedPoints - base, driftPoints, stars: STAR_SCORES.filter((s) => base >= s).length }
 }
 
 /** Puts the player on the start line and sets up a new race by the track's chosen mode. `brief`: wait while the player chooses */
@@ -56,6 +60,9 @@ export function makeRace(track, car, spec, mode = 0, brief = false) {
     gate: 1, // next checkpoint, counted over the whole race
     place: 1,
     policeAway: null, // metres to the police car
+    drift: 0, // points from finished drifts
+    run: 0, // points of the drift going on now
+    lost: 0, // drifts ended by a wall
     hits: 0,
     topSpeed: 0, // km/h on the meter
     result: null,
@@ -111,6 +118,8 @@ function pullUp(race, car, path, dt) {
 }
 
 function finish(race, car, failed, path) {
+  race.drift += race.run
+  race.run = 0
   race.phase = 'finished'
   race.wrongWay = false
   const { time, bestLap, lap, gate, place, topSpeed } = race
@@ -156,6 +165,15 @@ export function stepRace(race, car, track, dt) {
   race.time += dt
   race.lapTime += dt
   for (const r of race.rivals) if (!r.hunt && !r.end && r.driven >= race.laps * path.length) r.end = race.time // finished
+  // drift points: kept when the car straightens, lost when it hits something
+  if (car.hits > race.hits) {
+    if (race.run > 20) race.lost++
+    race.run = 0
+  } else if (car.side && !race.wrongWay) race.run += Math.abs(car.slip) * DRIFT_POINTS * dt
+  else if (race.run) {
+    if (race.run > 20) race.drift += race.run
+    race.run = 0
+  }
   race.hits = car.hits
 
   const { n, step, length } = path

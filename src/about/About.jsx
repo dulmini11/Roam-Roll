@@ -12,7 +12,7 @@ const CHALLENGES = [
   ['Police chase', 'Keep the police car behind you to the end.'],
   ["Don't wreck the car", 'Finish without hitting the walls too much.'],
 ]
-const KEYS = [['↑ ↓', 'Go / brake'], ['← →', 'Steer'], ['Space', 'Drift'], ['B', 'Look behind'], ['R', 'Back on the road'], ['M', 'Sound on / off'], ['Esc', 'Pause']]
+const KEYS = [['↑ ↓', 'Go / brake'], ['← →', 'Steer'], ['Space + ← →', 'Drift'], ['B', 'Look behind'], ['R', 'Back on the road'], ['M', 'Sound on / off'], ['Esc', 'Pause']]
 
 /** "About this game": what it is, how to win and how to drive. The model credits are linked in its footer. */
 export default function About() {

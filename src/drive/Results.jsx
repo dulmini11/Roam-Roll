@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { isOpen, LOCATIONS } from '../locations/locations'
 import { getBest } from '../shared/scores'
-import { clockText, STAR_SCORES } from './race'
+import { clockText, MAX_DRIFT, STAR_SCORES } from './race'
 import './results.css'
 
 const PLACES = ['1st', '2nd', '3rd', '4th']
@@ -18,6 +18,7 @@ const ICONS = {
   wall: 'M3 8h18v7H3zM7 8l-3 7M13 8l-3 7M19 8l-3 7M6 15v4M18 15v4',
   road: 'M8 4 4 20M16 4l4 16M12 5v3M12 11v3M12 17v3',
   flag: 'M6 21V4M6 5h12l-3 4 3 4H6',
+  drift: 'M3 17c5 0 4-9 9-9s4 5 9 5M3 21c6 0 6-9 10-9s4 4 8 4',
   star: 'M12 3.4l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.8l6.1-.8z',
 }
 
@@ -35,7 +36,7 @@ function Row({ icon, label, children }) {
 
 /** After the race: the player's car and times on the left, the points on the right, and where to go next */
 export default function Results({ location, plan, laps, car, result, onRetry, onChoose }) {
-  const { failed, score, speedPoints, hitPoints, stars, time, bestLap, topSpeed, hits, done, place, lap, gate, gap, old, isNew, opened, newCars, photo, rival } = result
+  const { failed, score, speedPoints, hitPoints, driftPoints, stars, time, bestLap, topSpeed, hits, done, place, lap, gate, gap, old, isNew, opened, newCars, photo, rival } = result
   const { type } = plan.rule
   // the location just opened, or the one after this, or any still to pass
   const following = LOCATIONS[LOCATIONS.indexOf(location) + 1]
@@ -98,6 +99,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
               <ul>
                 <Row icon="speed" label="Speed">+{n(speedPoints)}</Row>
                 <Row icon="wall" label={hits ? `Wall hits × ${hits}` : 'No wall hits'}>{hits ? `−${n(hitPoints)}` : 'Clean!'}</Row>
+                {driftPoints > 0 && <Row icon="drift" label={driftPoints >= MAX_DRIFT ? 'Drift (most)' : 'Drift'}>+{n(driftPoints)}</Row>}
                 {type === 'rivals' && <Row icon="flag" label="Position">1st</Row>}
               </ul>
               <div className="res-total">

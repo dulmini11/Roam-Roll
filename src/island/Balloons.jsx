@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { bakeParts, meshesUnder, normalizeParts } from '../shared/kit'
+import { rougher } from '../shared/farShapes'
 import { seededRandom } from '../world/track'
 
 const URL_A = '/models/island/balloon_a.glb' // light balloon, under 1 MB (its logo texture is replaced)
@@ -58,6 +59,8 @@ function useBalloonKinds() {
   return useMemo(() => {
     // one set of parts per colour scheme; the envelope gets the new (text-free) texture
     const base = normalizeParts(bakeParts(meshesUnder(a), a), { height: 1 })
+    // they float far off, so the ropes and basket don't need every detail
+    for (const p of base) if (p.material.name !== 'Material') p.geometry = rougher(p.geometry, 0.006)
     return PALETTES.map((pal) => {
       const tex = envelopeTexture(pal)
       return base.map((p) =>
@@ -100,7 +103,11 @@ function BalloonGroup({ parts, items }) {
   }
   useLayoutEffect(() => {
     write(0)
-    refs.current.forEach((m) => m && m.computeBoundingSphere())
+    refs.current.forEach((m) => {
+      if (!m) return
+      m.computeBoundingSphere()
+      m.boundingSphere.radius += 14 // they drift
+    })
   })
   useFrame(({ clock }) => write(clock.elapsedTime))
   return parts.map((p, i) => (
@@ -108,7 +115,6 @@ function BalloonGroup({ parts, items }) {
       key={i}
       ref={(el) => (refs.current[i] = el)}
       args={[p.geometry, p.material, items.length]}
-      frustumCulled={false}
     />
   ))
 }

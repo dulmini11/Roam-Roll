@@ -1,8 +1,11 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
-import InstancedParts from '../shared/InstancedParts'
+import { CulledParts } from '../shared/InstancedParts'
 import { bakeParts, meshesUnder, normalizeParts } from '../shared/kit'
 import { STANDS } from './layout'
+import { roughParts } from '../shared/farShapes'
+
+const wide = (it) => it.scale * 0.6
 
 const URL = '/models/island/stadium.glb'
 useGLTF.preload(URL)
@@ -15,7 +18,7 @@ export default function Stands() {
   const scene = useGLTF(URL).scene
   // model is ~1 unit long after this (its long side is along Z), so scale = length in metres
   const parts = useMemo(() => normalizeParts(bakeParts(meshesUnder(scene), scene), { length: 1 }), [scene])
-  return STANDS.map((s, i) => (
-    <InstancedParts key={i} parts={parts} items={[{ x: s.x, z: s.z, rot: FACING[s.face], scale: s.length }]} />
-  ))
+  const farParts = useMemo(() => roughParts(parts, 0.0022), [parts])
+  const stands = useMemo(() => STANDS.map((s) => [{ x: s.x, z: s.z, rot: FACING[s.face], scale: s.length }]), [])
+  return stands.map((items, i) => <CulledParts key={i} parts={parts} farParts={farParts} distance={25} radius={wide} items={items} />)
 }

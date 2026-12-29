@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
-import InstancedParts from '../shared/InstancedParts'
+import { CulledParts } from '../shared/InstancedParts'
 import { useTreeKinds } from './models'
+
+const wide = (it) => it.scale * 0.75 // the room a tree takes, from its height
 
 /**
  * Trees from your .glb models, in mixed sizes.
@@ -21,9 +23,9 @@ export function GlbTrees({ spots }) {
   return (
     <group>
       {/* real trees are detailed (11k triangles each): no shadow pass keeps the frame rate up */}
-      <InstancedParts parts={kinds.real} items={groups.real} castShadow={false} />
-      <InstancedParts parts={kinds.tree1} items={groups.tree1} />
-      <InstancedParts parts={kinds.tree2} items={groups.tree2} />
+      <CulledParts parts={kinds.real} farParts={kinds.realFar} distance={45} radius={wide} items={groups.real} castShadow={false} />
+      <CulledParts parts={kinds.tree1} radius={wide} items={groups.tree1} />
+      <CulledParts parts={kinds.tree2} radius={wide} items={groups.tree2} />
     </group>
   )
 }

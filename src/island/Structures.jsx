@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { seededRandom } from '../world/track'
 import { PARKING, PARKING2, PIT, WHEEL, circuit, isFree } from './layout'
 import Stands from './Stands'
-import InstancedParts from '../shared/InstancedParts'
+import { CulledParts } from '../shared/InstancedParts'
 import { useCars } from './models'
 import Pending from '../shared/Pending'
 
@@ -90,7 +90,7 @@ function CarPark({ lot, rows, seed, fill = 0.65 }) {
         <meshBasicMaterial color="#d9d9d9" />
       </instancedMesh>
       {cars.family.map((parts, k) => (
-        <InstancedParts key={k} parts={parts} items={byKind[k]} castShadow={false} />
+        <CulledParts key={k} parts={parts} items={byKind[k]} farParts={cars.familyFar[k]} distance={38} radius={3} castShadow={false} />
       ))}
     </group>
   )
@@ -105,7 +105,7 @@ function SportCars() {
     for (let i = 0; i < 9; i++) out[i % out.length].push({ x: PIT.x0 + 14 + i * 13, z: PIT.z1 + 1.2, rot: Math.PI / 2 })
     return out
   }, [cars])
-  return cars.sport.map((parts, k) => <InstancedParts key={k} parts={parts} items={byKind[k]} castShadow={false} />)
+  return cars.sport.map((parts, k) => <CulledParts key={k} parts={parts} items={byKind[k]} radius={3} castShadow={false} />)
 }
 
 // Slowly turning Ferris wheel; the cabins stay upright

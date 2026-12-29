@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { softLeaves } from '../shared/softLeaves'
+import { fewerLeaves, rougher, roughParts } from '../shared/farShapes'
 import { carPackVariants, meshesUnder, bakeParts, normalizeParts, variantsFromChildren } from '../shared/kit'
 
 const URL = {
@@ -34,7 +35,13 @@ export function useTreeKinds() {
   return useMemo(() => {
     const [realTree] = variantsFromChildren(real, 'RootNode', { cutout: true, height: 1 })
     const [tree1, tree2] = variantsFromChildren(low, 'RootNode', { cutout: true, height: 1 })
-    return { real: fixTreeMaterials(realTree), tree1: fixTreeMaterials(tree1), tree2: fixTreeMaterials(tree2) }
+    const trees = fixTreeMaterials(realTree)
+    // seen from further away: a rougher trunk, and a third of the leaves, each bigger
+    const realFar = trees.map(({ geometry, material }) => ({
+      material,
+      geometry: /leaf/i.test(material.name) ? fewerLeaves(geometry, 3, 1.65) : rougher(geometry, 0.02),
+    }))
+    return { real: trees, realFar, tree1: fixTreeMaterials(tree1), tree2: fixTreeMaterials(tree2) }
   }, [real, low])
 }
 
@@ -42,11 +49,12 @@ export function useTreeKinds() {
 export function useCars() {
   const pack = useGLTF(URL.carPack).scene
   const sport = useGLTF(URL.sport).scene
-  return useMemo(
-    () => ({
-      family: carPackVariants(pack, { length: 4.4, alongZ: true }),
+  return useMemo(() => {
+    const family = carPackVariants(pack, { length: 4.4, alongZ: true })
+    return {
+      family,
+      familyFar: family.map((parts) => roughParts(parts, 0.14)),
       sport: variantsFromChildren(sport, 'GLTF_SceneRootNode', { length: 4.6, alongZ: true }),
-    }),
-    [pack, sport]
-  )
+    }
+  }, [pack, sport])
 }

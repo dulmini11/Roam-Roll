@@ -114,9 +114,10 @@ function finish(race, car, failed, path) {
   race.phase = 'finished'
   race.wrongWay = false
   const { time, bestLap, lap, gate, place, topSpeed } = race
-  // the nearest other car: how many metres between it and the player
+  // the other car to show in the results: the first one home, or else the one furthest along
   const ahead = race.rivals.map((r) => r.driven)
-  const nearest = race.rivals.length ? ahead.indexOf(Math.max(...ahead)) : null
+  const home = race.rivals.filter((r) => r.end).sort((a, b) => a.end - b.end)[0]
+  const nearest = home ? race.rivals.indexOf(home) : race.rivals.length ? ahead.indexOf(Math.max(...ahead)) : null
   race.result = {
     failed,
     time,
@@ -154,6 +155,7 @@ export function stepRace(race, car, track, dt) {
   if (race.phase !== 'racing') return
   race.time += dt
   race.lapTime += dt
+  for (const r of race.rivals) if (!r.hunt && !r.end && r.driven >= race.laps * path.length) r.end = race.time // finished
   race.hits = car.hits
 
   const { n, step, length } = path
@@ -172,13 +174,14 @@ export function stepRace(race, car, track, dt) {
     race.bestLap = Math.min(race.bestLap ?? Infinity, race.lapTime)
     race.lapTime = 0
     if (race.lap < race.laps) race.lap++
-    else return finish(race, car, null, path)
+    else return finish(race, car, race.rivals.some((r) => r.end) ? 'beaten' : null, path)
   }
 
   // the location's own rule
   if (rule.type === 'rivals') {
-    race.place = 1 + race.rivals.filter((r) => r.driven > race.driven).length
-    if (race.rivals.some((r) => r.driven >= race.laps * length)) finish(race, car, 'beaten', path)
+    // the player may finish behind them, but once every other car is home the race is over
+    race.place = 1 + race.rivals.filter((r) => r.end || r.driven > race.driven).length
+    if (race.rivals.every((r) => r.end)) finish(race, car, 'beaten', path)
   } else if (rule.type === 'police') {
     const cop = race.rivals[0].car
     const gap = race.driven - race.rivals[0].driven

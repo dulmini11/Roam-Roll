@@ -8,7 +8,7 @@ const PLACES = ['1st', '2nd', '3rd', '4th']
 
 export const FAILED = {
   late: ["Time's up!", 'The clock reached zero before you finished.'],
-  beaten: ['Beaten!', 'Another car crossed the line first.'],
+  beaten: ['Beaten!', 'All the other cars finished before you.'],
   caught: ['Busted!', 'The police car caught you.'],
   wrecked: ['Wrecked!', 'Too many wall hits. Brake earlier before the corners.'],
 }
@@ -43,6 +43,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
   const goNext = !failed && next
   const main = useRef()
   useEffect(() => main.current.focus({ preventScroll: true }), [])
+  const finished = done >= 1 // crossed the line, even if not as the first
   const apart = gap >= 1 && `${Math.round(gap)} m ${failed ? 'ahead' : 'behind'}`
 
   return (
@@ -63,7 +64,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
               <figure className="is-rival">
                 {rival.photo && <img src={rival.photo} alt="" />}
                 <figcaption>
-                  <b>{failed === 'caught' ? 'Caught you' : apart || 'Level'}</b>
+                  <b>{failed === 'caught' ? 'Caught you' : failed === 'beaten' ? 'Finished 1st' : apart || 'Level'}</b>
                   {rival.name}
                 </figcaption>
               </figure>
@@ -72,7 +73,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
           <table>
             <thead><tr><td /><th scope="col">This race</th><th scope="col">Your best</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Time</th><td>{failed ? '–' : clockText(time)}</td><td>{old ? clockText(old.time) : '–'}</td></tr>
+              <tr><th scope="row">Time</th><td>{failed && !finished ? '–' : clockText(time)}</td><td>{old ? clockText(old.time) : '–'}</td></tr>
               <tr><th scope="row">Fastest lap</th><td>{bestLap ? clockText(bestLap) : '–'}</td><td>{old?.bestLap ? clockText(old.bestLap) : '–'}</td></tr>
               <tr><th scope="row">Top speed</th><td>{Math.round(topSpeed)} km/h</td><td /></tr>
             </tbody>
@@ -90,7 +91,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
                 <Row icon="wall" label="Wall hits">{hits}{type === 'damage' && ` / ${plan.rule.hits}`}</Row>
               </ul>
               <div className="res-road" aria-hidden="true"><i style={{ '--done': done }} /></div>
-              <p className="res-tip">{FAILED[failed][1]}</p>
+              <p className="res-tip">{failed === 'beaten' && finished ? 'You finished, but only first place wins.' : FAILED[failed][1]}</p>
             </>
           ) : (
             <>

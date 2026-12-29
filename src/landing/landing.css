@@ -85,7 +85,7 @@
   background: #020404;
 }
 .hero::after { content: ''; position: absolute; inset: 82% 0 0; z-index: -1; background: linear-gradient(transparent, var(--bg)); }
-.hero-car {
+.hero-car, .hero-smoke {
   position: absolute;
   z-index: -2;
   left: calc(50% - var(--w) * 0.5073);
@@ -95,6 +95,9 @@
   height: auto;
   -webkit-mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
   mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+}
+.hero-smoke { aspect-ratio: 2560 / 1360; pointer-events: none; }
+.hero-car {
   transform-origin: 51% 68%;
   animation: hero-car 1.8s cubic-bezier(0.12, 0.8, 0.2, 1) both;
 }

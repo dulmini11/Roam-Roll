@@ -119,6 +119,7 @@ export default function Results({ location, plan, laps, car, result, onRetry, on
         </section>
 
         <nav className="res-actions" aria-label="What next">
+          <a className="res-btn res-home" data-sound="back" href="#/"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.2l1.4 1.6L5 11.9V20a1 1 0 0 0 1 1h4.2v-6h3.6v6H18a1 1 0 0 0 1-1v-8.1l1.1.9 1.4-1.6z" /></svg>Home</a>
           <a className="res-btn" href={`#/garage/${location.id}`}>Change car</a>
           {onChoose && <button className="res-btn" onClick={onChoose}>Other rule</button>}
           <button ref={goNext ? undefined : main} data-sound="start" className={`res-btn${goNext ? '' : ' is-main'}`} onClick={onRetry}>{failed ? 'Try again' : 'Retry'}</button>

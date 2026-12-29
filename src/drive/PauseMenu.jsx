@@ -53,7 +53,8 @@ export default function PauseMenu({ location, paused, setPaused }) {
         <h2 id="pause-title">Paused</h2>
         <button className="pause-item btn-primary" data-sound="move" ref={main} onClick={() => setPaused(false)}>Continue <kbd>Esc</kbd></button>
         <button className="pause-item" data-sound="start" onClick={restart}>Restart race</button>
-        <a className="pause-item" data-sound="back" href="#/play">Leave race</a>
+        <a className="pause-item" data-sound="back" href="#/play">Choose location</a>
+        <a className="pause-item" data-sound="back" href="#/">Home page <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.2l1.4 1.6L5 11.9V20a1 1 0 0 0 1 1h4.2v-6h3.6v6H18a1 1 0 0 0 1-1v-8.1l1.1.9 1.4-1.6z" /></svg></a>
       </dialog>
     </>
   )

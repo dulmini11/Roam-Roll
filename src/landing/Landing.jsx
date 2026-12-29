@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useProgress } from '@react-three/drei'
 import CarStage from './CarStage'
+import HeroSmoke from './HeroSmoke'
 import { CARS } from '../shared/cars'
 import { isOpen, LOCATIONS, lockText } from '../locations/locations'
 import LocationArt from '../locations/LocationArt'
@@ -51,6 +52,7 @@ export default function Landing() {
       {/* HERO */}
       <section className="hero" id="top">
         <img className="hero-car" src="/hero/car.webp" width="2560" height="1360" alt="A black racing car with a thin red light on a shiny floor" fetchpriority="high" />
+        <HeroSmoke />
         <h1 className="hero-title">
           <span>Roam</span> <span>&amp; Roll</span>
         </h1>

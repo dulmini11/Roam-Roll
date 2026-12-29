@@ -467,8 +467,18 @@
   .about { grid-template-columns: 1fr; gap: 28px; padding: 80px 0; }
   .garage { grid-template-columns: 1fr; }
   .garage-view { min-height: 340px; }
-  .loc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guides { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .loc-grid { gap: 12px; }
+  .loc-body { padding: 14px 13px 16px; }
+  .loc-body h3 { font-size: 15px; }
+  .loc-body p { font-size: 12.5px; }
+  .loc-badge { top: 8px; right: 8px; padding: 4px 9px; font-size: 11px; }
+}
+@media (max-width: 760px) {
+  .loc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {

@@ -23,6 +23,7 @@ export const LOCATIONS = [
     available: true,
     art: 'mini',
     world: 'mini',
+    glow: true, // drawn with shared/Glow
     // camera stays inside the room
     view: {
       camera: [-112, 122, 268],
@@ -68,6 +69,7 @@ export const LOCATIONS = [
     available: true,
     art: 'night',
     world: 'night',
+    glow: true,
     view: {
       camera: [130, 24, 144],
       far: 1600,

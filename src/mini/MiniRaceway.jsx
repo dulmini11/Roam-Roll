@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Environment, Lightformer } from '@react-three/drei'
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
+import Glow from '../shared/Glow'
 import StaticMerge from '../shared/StaticMerge'
 import StaticShadows from '../shared/StaticShadows'
 import Table from './Table'
@@ -55,10 +55,7 @@ export default function MiniRaceway() {
         <MiniCars />
       </Suspense>
 
-      <EffectComposer multisampling={2}>
-        <Bloom mipmapBlur intensity={0.65} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
-        <Vignette eskil={false} offset={0.2} darkness={0.75} />
-      </EffectComposer>
+      <Glow intensity={0.56} threshold={0.85} darkness={0.75} samples={2} />
     </>
   )
 }

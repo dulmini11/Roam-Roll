@@ -109,6 +109,7 @@ export default function Game({ locationId, mode }) {
       <Canvas
         key={location.id}
         shadows
+        gl={{ antialias: !location.glow }} // glow draws into its own picture first, so smoothing the canvas is wasted work
         frameloop={Drive && !started ? 'never' : 'always'} // see prepareWorld
         dpr={Drive ? Math.min(window.devicePixelRatio, 1.5) * sharp : [1, 1.5]}
         camera={{ position: view.camera, fov: 45, near: 0.5, far: view.far }}

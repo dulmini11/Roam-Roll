@@ -1,6 +1,6 @@
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
+import Glow from '../shared/Glow'
 import StaticShadows from '../shared/StaticShadows'
 import NightTrack from './NightTrack'
 import Buildings from './Buildings'
@@ -113,10 +113,7 @@ export default function NightCity() {
       </Suspense>
 
       {/* glow: bright lamps, windows and neon bleed light like a night photo */}
-      <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.75} luminanceSmoothing={0.2} />
-        <Vignette eskil={false} offset={0.2} darkness={0.7} />
-      </EffectComposer>
+      <Glow intensity={0.76} threshold={0.75} darkness={0.7} />
     </>
   )
 }

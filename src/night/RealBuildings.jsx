@@ -6,7 +6,7 @@ import { lots } from './layout'
 
 const DIR = '/models/night/hk/'
 const NAMES = Object.keys(FACADES)
-const FILES = [...NAMES.map((n) => `${DIR}${n}.webp`), ...NAMES.map((n) => `${DIR}${n}_lights.webp`), ...['concrete', 'shops', 'signs'].map((n) => `${DIR}${n}.webp`)]
+export const FILES = [...NAMES.map((n) => `${DIR}${n}.webp`), ...NAMES.map((n) => `${DIR}${n}_lights.webp`), ...['concrete', 'shops', 'signs'].map((n) => `${DIR}${n}.webp`)]
 
 /** Shared materials: `walls` (one per building front), concrete, shops, signs */
 export function useNightMaterials() {

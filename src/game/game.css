@@ -119,10 +119,11 @@
     0 1px 0 1px rgba(255, 255, 255, 0.1),
     0 10px 24px rgba(0, 0, 0, 0.5);
 }
+/* the light slides along inside the tube */
+.game-loading-bar div { height: 100%; border-radius: inherit; overflow: hidden; }
 .game-loading-bar i {
   position: relative;
   display: block;
-  min-width: 12px;
   height: 100%;
   border-radius: inherit;
   overflow: hidden;
@@ -130,7 +131,7 @@
     repeating-linear-gradient(115deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 6px),
     linear-gradient(90deg, #4a0d08, #c22a0c 45%, #ff5a14 80%, #ff9a2e);
   box-shadow: 0 0 14px rgba(255, 84, 20, 0.6), 0 0 34px rgba(255, 70, 10, 0.32);
-  transition: width 0.35s ease-out;
+  transition: transform 0.15s ease-out; /* moved, not resized: this keeps running while the page is busy */
 }
 /* the white-hot core, thickest at the front */
 .game-loading-bar i::before {

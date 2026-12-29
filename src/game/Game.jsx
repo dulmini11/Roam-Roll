@@ -77,6 +77,15 @@ function LoadingScreen({ name, world, prepare, onLeave, onClip }) {
   )
 }
 
+// the sharpness this computer managed last time, so the next race starts smooth
+const LEAST = 0.6
+const SHARP_KEY = 'roam-roll-sharp'
+const lastSharp = () => Math.min(1, Math.max(LEAST, Number(localStorage.getItem(SHARP_KEY)) || 1))
+const keepSharp = (k) => {
+  localStorage.setItem(SHARP_KEY, k.toFixed(2))
+  return k
+}
+
 export default function Game({ locationId, mode }) {
   const location = openLocation(locationId)
   const picked = RULES[locationId]?.modes[mode] ? Number(mode) : null // the rule chosen in the garage
@@ -85,7 +94,7 @@ export default function Game({ locationId, mode }) {
   const [clipId, setClipId] = useState(null) // the location's files start loading once its video plays
   const [startedId, setStartedId] = useState(null) // the car can move once the loading screen goes
   // while driving, picture sharpness follows the computer: lower if it can't keep up, higher if it can
-  const [sharp, setSharp] = useState(1)
+  const [sharp, setSharp] = useState(lastSharp)
   const store = useRef(null)
 
   if (!World) {
@@ -122,12 +131,13 @@ export default function Game({ locationId, mode }) {
           <World />
           {Drive && started && (
             <PerformanceMonitor
-              factor={1}
-              step={0.15}
+              factor={(lastSharp() - LEAST) / (1 - LEAST)}
+              iterations={6}
+              step={0.34}
               bounds={() => [45, 56]}
-              flipflops={4}
-              onChange={({ factor }) => setSharp(0.6 + factor * 0.4)}
-              onFallback={() => setSharp(0.7)}
+              flipflops={6}
+              onChange={({ factor }) => setSharp(keepSharp(LEAST + factor * (1 - LEAST)))}
+              onFallback={() => setSharp((k) => keepSharp(Math.min(k, 0.7)))}
             />
           )}
           {Drive && <Drive mode={picked} active={started} />}

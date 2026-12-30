@@ -14,12 +14,13 @@ function useRowLayout() {
   return aspect < 1.3 ? { spacing: 4.6, side: 0.45 } : { spacing: 7.4, side: 0.55 }
 }
 
-// smooth colour change toward `color`
-function useLerpColor(color) {
-  const c = useMemo(() => new THREE.Color(color), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const target = useMemo(() => new THREE.Color(color), [color])
-  useFrame((_, dt) => c.lerp(target, 1 - Math.pow(0.02, dt)))
-  return c
+// a plain glowing material that changes smoothly to each car's colour; strength dims it
+function GlowMaterial({ color, strength, ...props }) {
+  const ref = useRef()
+  const target = useMemo(() => new THREE.Color(color).multiplyScalar(strength), [color, strength])
+  const first = useMemo(() => target.clone(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  useFrame((_, dt) => ref.current.color.lerp(target, 1 - Math.pow(0.02, dt)))
+  return <meshBasicMaterial ref={ref} color={first} toneMapped={false} {...props} />
 }
 
 // cars already loaded and prepared: these show straight away
@@ -82,10 +83,9 @@ function Slot({ car, offset, enterFrom, spin, wait, onReady }) {
   )
 }
 
-// turntable under the centre car: dark metal, a glowing rim and a soft ring of light on the floor
+// turntable under the centre car: dark metal with a quiet coloured rim, so the car stays the brightest thing
 function Pedestal({ color }) {
   const top = useRef()
-  const glow = useLerpColor(color)
   // the disc lies flat (rotated on X), so spinning it around its own Z turns it like a turntable
   useFrame((_, dt) => (top.current.rotation.z += dt * 0.3))
   return (
@@ -100,16 +100,16 @@ function Pedestal({ color }) {
       </mesh>
       {/* two neon rims: one on the top edge, one at the foot */}
       <mesh position-y={PEDESTAL_H - 0.03} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[3.38, 0.04, 8, 128]} />
-        <meshBasicMaterial color={glow} toneMapped={false} />
+        <torusGeometry args={[3.38, 0.022, 8, 128]} />
+        <GlowMaterial color={color} strength={0.17} />
       </mesh>
       <mesh position-y={0.03} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[3.47, 0.025, 8, 128]} />
-        <meshBasicMaterial color={glow} toneMapped={false} />
+        <torusGeometry args={[3.47, 0.016, 8, 128]} />
+        <GlowMaterial color={color} strength={0.07} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.006}>
         <ringGeometry args={[3.5, 5.2, 96]} />
-        <meshBasicMaterial color={glow} transparent opacity={0.1} toneMapped={false} depthWrite={false} />
+        <GlowMaterial color={color} strength={0.3} transparent opacity={0.1} depthWrite={false} />
       </mesh>
     </group>
   )

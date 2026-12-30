@@ -14,6 +14,7 @@ import { makeCar, placeOnRoad, stepCar } from './physics'
 import { makeGearbox } from './gearbox'
 import { takePortrait } from './portrait'
 import { makeRace, stepRace } from './race'
+import { startMusic } from './music'
 import { prepareSound, startSound } from './sound'
 import { telemetry } from './telemetry'
 import TyreEffects from './TyreEffects'
@@ -121,17 +122,24 @@ export default function PlayerCar({ track, mode, active, paused }) {
   const shadow = useBlobShadow()
   useReflections(all, shine)
   const sound = useRef(null)
+  const music = useRef(null)
   const gearbox = useMemo(makeGearbox, [car])
   useEffect(() => void prepareSound(car.class), [car])
   useEffect(() => {
     if (!active) return
     sound.current = startSound(car.class)
+    music.current = startMusic()
     return () => {
       sound.current?.stop()
       sound.current = null
+      music.current?.stop()
+      music.current = null
     }
   }, [active, car])
-  useEffect(() => sound.current?.hush(paused), [paused])
+  useEffect(() => {
+    sound.current?.hush(paused)
+    music.current?.hush(paused)
+  }, [paused])
 
   useLayoutEffect(() => {
     body.current.traverse((o) => o.isMesh && (o.castShadow = false))

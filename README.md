@@ -13,7 +13,7 @@ A free 3D car racing game that runs in the browser. Pick a car, pick a place and
 - Drifting with tyre smoke, skid marks and points
 - 3D garage with paint colours and race numbers
 - Cars and locations that unlock as you score
-- Engine sound that follows the speed of the car
+- Engine sound that follows the speed of the car, and race music, each with its own switch
 - Scores, best times and progress saved in the browser
 
 ## Locations
@@ -36,7 +36,8 @@ A free 3D car racing game that runs in the browser. Pick a car, pick a place and
 | Space + ← → | Drift |
 | B | Look behind |
 | R | Back on the road |
-| M | Sound on / off |
+| M | Car sound on / off |
+| N | Music on / off |
 | Esc | Pause |
 
 Phones can open the site and look around, but racing needs a computer.

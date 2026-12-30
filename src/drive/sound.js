@@ -17,6 +17,11 @@ try {
   on = localStorage.getItem(KEY) !== 'off'
 } catch { /* private window: sound stays on */ }
 
+const listeners = new Set()
+export const onSoundChange = (fn) => {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
 export const isSoundOn = () => on
 export function setSoundOn(v) {
   on = v
@@ -25,6 +30,7 @@ export function setSoundOn(v) {
   } catch { /* not saved */ }
   if (ctx) master.gain.setTargetAtTime(on ? VOLUME : 0, ctx.currentTime, 0.03)
   wake()
+  listeners.forEach((fn) => fn())
 }
 
 // browsers keep sound off until the player has clicked or pressed a key
@@ -44,6 +50,13 @@ function open() {
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const d = noise.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  return ctx
+}
+
+/** The browser's audio itself, for the music: it has its own switch. null = no sound to make */
+export function openAudio() {
+  open()
+  wake()
   return ctx
 }
 

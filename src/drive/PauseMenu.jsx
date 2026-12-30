@@ -1,4 +1,8 @@
 import { useEffect, useRef } from 'react'
+import { setMusicOn } from './music'
+import { useMusicOn } from './MusicButton'
+import { setSoundOn } from './sound'
+import { useSoundOn } from './SoundButton'
 import { telemetry } from './telemetry'
 import './pause.css'
 
@@ -9,6 +13,8 @@ const canPause = () => ['countdown', 'racing'].includes(telemetry.race?.phase)
 export default function PauseMenu({ location, paused, setPaused }) {
   const menu = useRef()
   const main = useRef()
+  const music = useMusicOn()
+  const sound = useSoundOn()
 
   useEffect(() => {
     const pause = () => canPause() && setPaused(true)
@@ -55,6 +61,10 @@ export default function PauseMenu({ location, paused, setPaused }) {
         <button className="pause-item" data-sound="start" onClick={restart}>Restart race</button>
         <a className="pause-item" data-sound="back" href="#/play">Choose location</a>
         <a className="pause-item" data-sound="back" href="#/">Home page <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.2l1.4 1.6L5 11.9V20a1 1 0 0 0 1 1h4.2v-6h3.6v6H18a1 1 0 0 0 1-1v-8.1l1.1.9 1.4-1.6z" /></svg></a>
+        <div className="pause-switches">
+          <button type="button" role="switch" aria-checked={music} onClick={() => setMusicOn(!music)}>Music <b>{music ? 'On' : 'Off'}</b></button>
+          <button type="button" role="switch" aria-checked={sound} onClick={() => setSoundOn(!sound)}>Car sound <b>{sound ? 'On' : 'Off'}</b></button>
+        </div>
       </dialog>
     </>
   )

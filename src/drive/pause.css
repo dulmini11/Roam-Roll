@@ -1,4 +1,4 @@
-.pause-button { top: 112px; }
+.pause-button { top: 160px; }
 .game-screen:has(.brief, .results) .pause-button { display: none; }
 
 .pause {
@@ -33,6 +33,23 @@
   cursor: pointer;
   transition: background 0.15s, padding 0.15s;
 }
+.pause-switches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.pause-switches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.09);
+  color: #c9c1d2;
+  font: inherit;
+  cursor: pointer;
+}
+.pause-switches button:hover { background: rgba(255, 255, 255, 0.18); }
+.pause-switches button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pause-switches b { color: #ff8f86; font-weight: 700; }
+.pause-switches [aria-checked='true'] { color: #fff; }
+.pause-switches [aria-checked='true'] b { color: #6fe39a; }
 .pause-item.btn-primary { background: var(--red); box-shadow: none; }
 .pause-item:hover { padding-left: 24px; }
 .pause-item:not(.btn-primary):hover { background: rgba(255, 255, 255, 0.18); }

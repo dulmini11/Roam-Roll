@@ -15,6 +15,8 @@
   cursor: pointer;
 }
 .sound-button:hover { background: var(--red); }
+/* in a race: car sound, music, then pause */
+.music-button { top: 112px; }
+.sound-button[aria-pressed='false'] { border-color: rgba(255, 90, 90, 0.55); color: #ff8f86; }
 /* on the menu pages: just under the top bar, on every page */
 .menu-sound { top: 84px; left: 18px; z-index: 40; backdrop-filter: blur(8px); }
-.menu-sound[aria-pressed='false'] { border-color: rgba(255, 90, 90, 0.55); color: #ff8f86; }

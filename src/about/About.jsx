@@ -76,7 +76,9 @@ export default function About() {
 
       <footer className="footer about-footer">
         <span className="brand">Roam &amp; Roll</span>
-        <a href="#/credits">Credits</a>
+        <span>
+          Made by <a href="https://dulmini.netlify.app" target="_blank" rel="noreferrer">Dulmini Wanigasekara</a> · <a href="#/credits">Credits</a>
+        </span>
       </footer>
     </div>
   )

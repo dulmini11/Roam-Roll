@@ -98,4 +98,4 @@ Some 3D models were made by other creators and keep their own licences. Their na
 
 [React Immersive](https://react-immersive.liveroom.dev) helped with the 3D interactions.
 
-Made by [dulmini11](https://github.com/dulmini11) as a free-time project.
+Made by [Dulmini Wanigasekara](https://github.com/dulmini11) as a free-time project. See more of my work in [my portfolio](https://dulmini.netlify.app).
